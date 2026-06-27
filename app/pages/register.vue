@@ -322,7 +322,10 @@ definePageMeta({
   middleware: ['auth'],
 })
 
-useHead({ title: 'Daftar — FuturePath' })
+useSeoMeta({
+  title: 'Daftar FuturePath - Mulai Siapin Masa Depan Karirmu Sekarang',
+  description: 'Bikin akun gratis di FuturePath. Cari tahu jurusan kuliah yang pas atau persiapkan diri buat interview kerja khusus buat anak SMA dan SMK.',
+})
 
 const supabase = useSupabaseClient()
 const loading = ref(false)

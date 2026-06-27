@@ -200,7 +200,10 @@ definePageMeta({
   middleware: ['auth'],
 })
 
-useHead({ title: 'Masuk — FuturePath' })
+useSeoMeta({
+  title: 'Masuk Akun - Lanjut Cari Karir Impianmu di FuturePath',
+  description: 'Login ke akun FuturePath buat ngelanjutin tes minat bakat, cek hasil simulasi interview, atau mulai konsultasi karir lagi.',
+})
 
 const supabase = useSupabaseClient()
 const loading = ref(false)

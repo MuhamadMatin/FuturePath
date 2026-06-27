@@ -7,7 +7,7 @@
           <p class="text-sm text-slate-500 dark:text-slate-400">Latih kemampuan wawancaramu dengan pertanyaan realistis dari AI.</p>
         </div>
         <NuxtLink to="/dashboard/history/interviews" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-900 dark:bg-dark-card dark:border-dark-border dark:text-slate-300 dark:hover:bg-dark-hover dark:hover:text-white transition-all shadow-sm">
-          <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           Riwayat Wawancara
         </NuxtLink>
       </div>
@@ -103,7 +103,10 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: 'dashboard', middleware: ['auth'] })
-useHead({ title: 'Simulasi Wawancara — FuturePath' })
+useSeoMeta({
+  title: 'Simulasi Wawancara Kerja - Latihan Biar Nggak Gugup | FuturePath',
+  description: 'Cobain simulasi interview kerja yang dirancang khusus buat anak SMA dan SMK. Latihan jawab pertanyaan hrd biar lebih pede pas panggilan kerja beneran.',
+})
 interface FeedbackItem { question: string; score: number; comment: string }
 interface EvaluationResult { overallScore: number; feedback: FeedbackItem[]; summary: string }
 const stage = ref<'setup' | 'interview' | 'results'>('setup')

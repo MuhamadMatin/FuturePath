@@ -98,5 +98,10 @@ const steps = [
   { title: 'Ceritakan Minatmu', desc: 'Beritahu AI tentang minat, keahlian, dan jurusan sekolahmu untuk panduan yang tepat.' },
   { title: 'Dapatkan Panduan', desc: 'Terima rekomendasi karir, tips wawancara, dan rencana aksi yang dipersonalisasi.' },
 ]
-useHead({ title: 'FuturePath — Bimbingan Karir Cerdas untuk Siswa SMA & SMK' })
+useSeoMeta({
+  title: 'FuturePath - Temukan Arah Karir & Kuliah yang Pas Buat Anak SMA/SMK',
+  description: 'Bingung milih jurusan kuliah atau mau langsung kerja? FuturePath bantu siswa SMA dan SMK nentuin arah karir pakai tes minat, simulasi interview, dan konsultasi gampang.',
+  ogTitle: 'FuturePath - Temukan Arah Karir & Kuliah yang Pas Buat Anak SMA/SMK',
+  ogDescription: 'Bingung milih jurusan kuliah atau mau langsung kerja? FuturePath bantu siswa SMA dan SMK nentuin arah karir pakai tes minat, simulasi interview, dan konsultasi gampang.',
+})
 </script>

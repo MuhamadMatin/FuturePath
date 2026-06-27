@@ -230,7 +230,10 @@ import type { MultiSelectOption } from '~/components/ui/MultiSelect.vue'
 import type { Database } from '~/types/database.types'
 
 definePageMeta({ layout: 'dashboard', middleware: ['auth'] })
-useHead({ title: 'Profil — FuturePath' })
+useSeoMeta({
+  title: 'Profil Saya - FuturePath',
+  description: 'Atur data diri, latar belakang pendidikan SMA/SMK, dan informasi profil kamu biar rekomendasi karir dari FuturePath makin akurat.',
+})
 
 const supabase = useSupabaseClient<Database>()
 const user = useSupabaseUser()

@@ -6,7 +6,7 @@
         <p class="text-sm text-slate-500 dark:text-slate-400">Tanyakan apapun tentang karir, jurusan, atau dunia kerja. AI siap membantumu!</p>
       </div>
       <NuxtLink to="/dashboard/history/consultations" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-900 dark:bg-dark-card dark:border-dark-border dark:text-slate-300 dark:hover:bg-dark-hover dark:hover:text-white transition-all shadow-sm">
-        <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
         Riwayat Konsultasi
       </NuxtLink>
     </div>
@@ -75,7 +75,10 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: 'dashboard', middleware: ['auth'] })
-useHead({ title: 'Konsultasi Karir — FuturePath' })
+useSeoMeta({
+  title: 'Konsultasi Karir - Ngobrol Santai Soal Masa Depan | FuturePath',
+  description: 'Tanya-tanya soal jurusan kuliah, prospek kerja, atau kebingungan karirmu di sini. Bebas cerita apa aja soal rencana masa depan.',
+})
 interface Message { role: 'user' | 'assistant'; content: string }
 const messages = ref<Message[]>([])
 const userInput = ref('')

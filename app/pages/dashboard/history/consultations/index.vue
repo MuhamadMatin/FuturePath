@@ -115,7 +115,10 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: 'dashboard', middleware: ['auth'] })
-useHead({ title: 'Riwayat Konsultasi — FuturePath' })
+useSeoMeta({
+  title: 'Riwayat Konsultasi - Cek Lagi Saran Karirmu | FuturePath',
+  description: 'Baca lagi obrolan dan saran-saran dari sesi konsultasi karir sebelumnya biar kamu nggak lupa sama rencana yang udah dibuat.',
+})
 
 const user = useSupabaseUser()
 const loading = ref(true)

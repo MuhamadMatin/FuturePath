@@ -65,7 +65,10 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: 'dashboard', middleware: ['auth'] })
-useHead({ title: 'Detail Konsultasi — FuturePath' })
+useSeoMeta({
+  title: 'Detail Konsultasi - FuturePath',
+  description: 'Rincian obrolan konsultasi karir kamu.',
+})
 
 const route = useRoute()
 const loading = ref(true)

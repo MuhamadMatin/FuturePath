@@ -89,7 +89,7 @@
             />
           </svg>
           <div class="absolute inset-0 flex items-center justify-center">
-            <span class="text-xl font-bold" :class="scoreTextColor(interview.final_score)">{{ interview.final_score ?? '—' }}</span>
+            <span class="text-xl font-bold" :class="scoreTextColor(interview.final_score)">{{ interview.final_score ?? '-' }}</span>
           </div>
         </div>
 
@@ -123,7 +123,10 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: 'dashboard', middleware: ['auth'] })
-useHead({ title: 'Riwayat Wawancara — FuturePath' })
+useSeoMeta({
+  title: 'Hasil Simulasi Wawancara — Cek Nilai Kamu | FuturePath',
+  description: 'Lihat daftar hasil latihan interview kerjamu. Cek di mana yang masih kurang dan apa aja yang udah bagus buat persiapan kerja nanti.',
+})
 
 const user = useSupabaseUser()
 const loading = ref(true)
