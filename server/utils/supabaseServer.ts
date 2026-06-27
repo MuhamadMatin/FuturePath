@@ -59,12 +59,13 @@ function getBearerToken(event: H3Event): string | null {
  * Strategy (with fallback for post-OAuth cookie sync issues):
  *  1. Try @nuxtjs/supabase's serverSupabaseUser (reads from cookies).
  *  2. If cookies fail, check for Authorization: Bearer <token> header.
- *     Verify the JWT via Supabase Admin's auth.getUser(token).
+ *     Verify the JWT via Supabase's auth.getUser(token) using the anon key.
  *
- * This dual approach fixes 401 errors that occur when:
- *  - Google OAuth login sets the session in JS memory/localStorage
- *  - But the SSR cookie hasn't been set yet (client-side hydration race)
- *  - Client sends Bearer token explicitly via useAuthFetch composable
+ * NOTE: The Bearer fallback uses the PUBLIC anon key (not service_role).
+ * auth.getUser(token) verifies the JWT against Supabase's auth server
+ * regardless of which project key initializes the client, so anon key works fine.
+ * This avoids the "Invalid API key" error when SUPABASE_SERVICE_ROLE_KEY is
+ * missing or invalid.
  *
  * Throws 401 if no authenticated user or invalid user ID.
  */
@@ -80,22 +81,31 @@ export async function getUserIdFromEvent(event: H3Event): Promise<string> {
     console.warn('[getUserIdFromEvent] Cookie auth failed, trying Bearer token fallback.')
   }
 
-  // --- Attempt 2: Bearer token fallback ---
+  // --- Attempt 2: Bearer token fallback (uses anon key, NOT service_role) ---
   const token = getBearerToken(event)
   if (token) {
     try {
-      const admin = useSupabaseAdmin()
-      const { data: userData, error: authError } = await admin.auth.getUser(token)
+      const config = useRuntimeConfig()
+      const supabaseUrl = config.public?.supabaseUrl || process.env.NUXT_PUBLIC_SUPABASE_URL || ''
+      const supabaseAnonKey = config.public?.supabaseKey || process.env.NUXT_PUBLIC_SUPABASE_KEY || ''
 
-      if (!authError && userData?.user?.id && isValidUUID(userData.user.id)) {
-        // Store the verified user in event context for downstream use
-        event.context._supabaseUser = userData.user
-        event.context._supabaseBearerToken = token
-        return userData.user.id
-      }
+      if (supabaseUrl && supabaseAnonKey) {
+        const client = createClient(supabaseUrl, supabaseAnonKey, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        })
 
-      if (authError) {
-        console.error('[getUserIdFromEvent] Bearer token verification failed:', authError.message)
+        const { data: userData, error: authError } = await client.auth.getUser(token)
+
+        if (!authError && userData?.user?.id && isValidUUID(userData.user.id)) {
+          // Store the verified user and token in event context for downstream use
+          event.context._supabaseUser = userData.user
+          event.context._supabaseBearerToken = token
+          return userData.user.id
+        }
+
+        if (authError) {
+          console.error('[getUserIdFromEvent] Bearer token verification failed:', authError.message)
+        }
       }
     } catch (tokenErr: any) {
       console.error('[getUserIdFromEvent] Bearer token fallback error:', tokenErr?.message)

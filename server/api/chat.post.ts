@@ -22,8 +22,6 @@ export default defineEventHandler(async (event) => {
 
   try {
     userId = await getUserIdFromEvent(event)
-    console.log(userId);
-
   } catch {
     // User not authenticated, skip persistence
   }
