@@ -1,3 +1,6 @@
+import { getUserIdFromEvent, useSupabaseAdmin } from '../../utils/supabaseServer'
+import { GEMINI_PROMPT_INTERVIEW_START } from '../../utils/prompts'
+
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const { role, difficulty } = await readBody(event)
@@ -12,9 +15,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, message: 'Gemini API key not configured' })
   }
 
-  const basePrompt = config.geminiPromptInterviewStart
+  const basePrompt = GEMINI_PROMPT_INTERVIEW_START
   if (!basePrompt) {
-    console.error('[Interview Start] GEMINI_PROMPT_INTERVIEW_START is missing from runtimeConfig')
+    console.error('[Interview Start] GEMINI_PROMPT_INTERVIEW_START is missing')
     throw createError({ statusCode: 500, message: 'Interview start prompt not configured' })
   }
 

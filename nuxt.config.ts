@@ -14,9 +14,6 @@ export default defineNuxtConfig({
     geminiApiKey: process.env.GEMINI_API_KEY,
     geminiUrl: process.env.GEMINI_URL,
     geminiModel: process.env.GEMINI_MODEL,
-    geminiPromptConsultant: process.env.GEMINI_PROMPT_CONSULTANT,
-    geminiPromptInterviewStart: process.env.GEMINI_PROMPT_INTERVIEW_START,
-    geminiPromptInterviewEvaluate: process.env.GEMINI_PROMPT_INTERVIEW_EVALUATE,
     // Supabase config
     public: {
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL,

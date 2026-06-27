@@ -1,3 +1,6 @@
+import { getUserIdFromEvent, useSupabaseAdmin } from '../../utils/supabaseServer'
+import { GEMINI_PROMPT_INTERVIEW_EVALUATE } from '../../utils/prompts'
+
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const { questions, answers, role, interviewId } = await readBody(event)
@@ -12,7 +15,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, message: 'Gemini API key not configured' })
   }
 
-  const basePrompt = config.geminiPromptInterviewEvaluate
+  const basePrompt = GEMINI_PROMPT_INTERVIEW_EVALUATE
   if (!basePrompt) {
     console.error('[Interview Evaluate] GEMINI_PROMPT_INTERVIEW_EVALUATE is missing')
     throw createError({ statusCode: 500, message: 'Interview evaluate prompt not configured' })

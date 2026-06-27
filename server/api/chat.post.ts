@@ -1,3 +1,6 @@
+import { getUserIdFromEvent, useSupabaseAdmin } from '../utils/supabaseServer'
+import { GEMINI_PROMPT_CONSULTANT } from '../utils/prompts'
+
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const { message, history, consultationId } = await readBody(event)
@@ -11,7 +14,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, message: 'Gemini API key not configured' })
   }
 
-  const systemPrompt = config.geminiPromptConsultant
+  const systemPrompt = GEMINI_PROMPT_CONSULTANT
   if (!systemPrompt) {
     throw createError({ statusCode: 500, message: 'Consultant prompt not configured' })
   }
