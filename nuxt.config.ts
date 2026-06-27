@@ -18,7 +18,7 @@ export default defineNuxtConfig({
     geminiPromptInterviewStart: process.env.GEMINI_PROMPT_INTERVIEW_START,
     geminiPromptInterviewEvaluate: process.env.GEMINI_PROMPT_INTERVIEW_EVALUATE,
     // Supabase service role key (server-only, bypasses RLS)
-    supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    supabaseServiceKey: '',
     public: {
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL,
       supabaseKey: process.env.NUXT_PUBLIC_SUPABASE_KEY,

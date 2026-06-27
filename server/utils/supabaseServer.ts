@@ -21,7 +21,7 @@ export function isValidUUID(val: unknown): val is string {
 export function useSupabaseAdmin() {
   const config = useRuntimeConfig()
   const supabaseUrl = config.public?.supabaseUrl || process.env.NUXT_PUBLIC_SUPABASE_URL || ''
-  const supabaseServiceKey = config.supabaseServiceKey || ''
+  const supabaseServiceKey = config.supabaseServiceKey || process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 
   if (!supabaseUrl || !supabaseServiceKey) {
     console.error('[useSupabaseAdmin] Missing config:', {
