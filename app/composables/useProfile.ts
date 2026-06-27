@@ -6,6 +6,7 @@ import type { Database } from '~/types/database.types'
 interface UserProfile {
   id: string
   full_name: string | null
+  username: string | null
   birth_date: string | null
   auth_provider: string | null
   created_at: string
@@ -59,8 +60,8 @@ export function useProfile() {
       // 1. Fetch user profile
       const { data: profileData, error: profileError } = await supabase
         .from('users')
-        .select('id, full_name, birth_date, auth_provider, created_at')
-        .eq('id', user.value.id)
+        .select('id, full_name, username, birth_date, auth_provider, created_at')
+        .eq('id', user.value.sub)
         .is('deleted_at', null)
         .single()
 
@@ -79,7 +80,7 @@ export function useProfile() {
             category:skill_categories ( id, name )
           )
         `)
-        .eq('user_id', user.value.id)
+        .eq('user_id', user.value.sub)
         .is('deleted_at', null)
 
       if (skillsError) throw skillsError
@@ -95,7 +96,7 @@ export function useProfile() {
           end_year,
           institution:institutions ( id, name, type )
         `)
-        .eq('user_id', user.value.id)
+        .eq('user_id', user.value.sub)
         .is('deleted_at', null)
         .order('start_year', { ascending: false })
 
@@ -109,7 +110,7 @@ export function useProfile() {
     }
   }
 
-  async function updateProfile(updates: Partial<Pick<UserProfile, 'full_name' | 'birth_date'>>) {
+  async function updateProfile(updates: Partial<Pick<UserProfile, 'full_name' | 'username' | 'birth_date'>>) {
     if (!user.value) return
 
     loading.value = true
@@ -120,9 +121,9 @@ export function useProfile() {
         .from('users')
         .update({
           ...updates,
-          updated_by: user.value.id,
+          updated_by: user.value.sub,
         })
-        .eq('id', user.value.id)
+        .eq('id', user.value.sub)
 
       if (updateError) throw updateError
 

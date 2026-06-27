@@ -13,6 +13,7 @@ export interface Database {
         Row: {
           id: string
           full_name: string | null
+          username: string | null
           birth_date: string | null
           auth_provider: string | null
           created_at: string
@@ -24,6 +25,7 @@ export interface Database {
         Insert: {
           id: string
           full_name?: string | null
+          username?: string | null
           birth_date?: string | null
           auth_provider?: string | null
           created_at?: string
@@ -35,6 +37,7 @@ export interface Database {
         Update: {
           id?: string
           full_name?: string | null
+          username?: string | null
           birth_date?: string | null
           auth_provider?: string | null
           created_at?: string
@@ -369,6 +372,113 @@ export interface Database {
             foreignKeyName: 'interview_messages_interview_id_fkey'
             columns: ['interview_id']
             referencedRelation: 'interview_simulations'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      result_interview: {
+        Row: {
+          id: string
+          interview_id: string
+          user_id: string
+          overall_score: number
+          summary_feedback: string
+          created_by: string | null
+          created_at: string
+          updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
+          deleted_at: string | null
+        }
+        Insert: {
+          id?: string
+          interview_id: string
+          user_id: string
+          overall_score: number
+          summary_feedback: string
+          created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
+        }
+        Update: {
+          id?: string
+          interview_id?: string
+          user_id?: string
+          overall_score?: number
+          summary_feedback?: string
+          created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'result_interview_interview_id_fkey'
+            columns: ['interview_id']
+            referencedRelation: 'interview_simulations'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'result_interview_user_id_fkey'
+            columns: ['user_id']
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      detail_result_interview: {
+        Row: {
+          id: string
+          result_interview_id: string
+          question_text: string
+          user_answer: string
+          score: number
+          specific_feedback: string | null
+          created_by: string | null
+          created_at: string
+          updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
+          deleted_at: string | null
+        }
+        Insert: {
+          id?: string
+          result_interview_id: string
+          question_text: string
+          user_answer: string
+          score: number
+          specific_feedback?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
+        }
+        Update: {
+          id?: string
+          result_interview_id?: string
+          question_text?: string
+          user_answer?: string
+          score?: number
+          specific_feedback?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'detail_result_interview_result_interview_id_fkey'
+            columns: ['result_interview_id']
+            referencedRelation: 'result_interview'
             referencedColumns: ['id']
           },
         ]

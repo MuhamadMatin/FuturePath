@@ -10,6 +10,7 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
+    "@nuxt/icon": "2.2.4",
     "@nuxtjs/supabase": "2.0.9",
     "@supabase/supabase-js": "^2.108.2",
     "nuxt": "^4.4.8",

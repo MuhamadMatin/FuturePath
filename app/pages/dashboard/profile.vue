@@ -27,7 +27,7 @@
             <span v-else class="text-xl font-bold text-white">{{ userInitial }}</span>
           </div>
           <div class="flex-1 min-w-0">
-            <h2 class="text-lg font-bold text-slate-900 dark:text-white truncate">{{ form.full_name || 'Pengguna' }}</h2>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white truncate">{{ form.username || form.full_name || 'Pengguna' }}</h2>
             <p class="text-sm text-slate-500 dark:text-slate-400 truncate">{{ userEmail }}</p>
             <span class="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 text-xs font-semibold border border-sky-100 dark:border-sky-900">
               <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.745 3.745 0 011.043 3.296A3.745 3.745 0 0121 12z" /></svg>
@@ -46,6 +46,15 @@
             Informasi Pribadi
           </h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Username</label>
+              <input
+                v-model="form.username"
+                type="text"
+                class="w-full px-4 py-3 rounded-xl bg-white dark:bg-dark-card border-2 border-slate-200 dark:border-dark-border text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-400 dark:focus:border-sky-500 focus:ring-4 focus:ring-sky-100 dark:focus:ring-sky-900/40 transition-all duration-200"
+                placeholder="Username unik kamu"
+              />
+            </div>
             <div>
               <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Nama Lengkap</label>
               <input
@@ -242,6 +251,7 @@ interface EducationEntry {
 }
 
 const form = reactive({
+  username: '',
   full_name: '',
   birth_date: '',
   educations: [] as EducationEntry[],
@@ -329,14 +339,16 @@ async function loadProfile() {
     // Fetch profile directly from Supabase
     const { data: profile } = await supabase
       .from('users')
-      .select('id, full_name, birth_date, auth_provider, created_at')
-      .eq('id', user.value.id)
+      .select('id, full_name, username, birth_date, auth_provider, created_at')
+      .eq('id', user.value.sub)
       .single()
 
     if (profile) {
+      form.username = profile.username || user.value?.user_metadata?.username || ''
       form.full_name = profile.full_name || user.value?.user_metadata?.full_name || ''
       form.birth_date = profile.birth_date || ''
     } else {
+      form.username = user.value?.user_metadata?.username || ''
       form.full_name = user.value?.user_metadata?.full_name || ''
     }
 
@@ -355,7 +367,7 @@ async function loadProfile() {
           )
         )
       `)
-      .eq('user_id', user.value.id)
+      .eq('user_id', user.value.sub)
 
     selectedHardSkills.value = (userSkills || [])
       .filter((us: any) => us.skill?.category?.name === 'Hard Skill')
@@ -379,7 +391,7 @@ async function loadProfile() {
           type
         )
       `)
-      .eq('user_id', user.value.id)
+      .eq('user_id', user.value.sub)
 
     form.educations = (userEducations || []).map((ue: any) => ({
       institution_id: ue.institution?.id || '',
@@ -389,6 +401,7 @@ async function loadProfile() {
     }))
   } catch (err) {
     console.error('Failed to load profile:', err)
+    form.username = user.value?.user_metadata?.username || ''
     form.full_name = user.value?.user_metadata?.full_name || ''
   } finally {
     loadingProfile.value = false
@@ -397,8 +410,7 @@ async function loadProfile() {
 
 async function saveProfile() {
   // Guard: ensure user is authenticated with valid UUID
-  if (!user.value || !isValidUUID(user.value.id)) {
-    console.log(isValidUUID);
+  if (!user.value || !isValidUUID(user.value.sub)) {
     errorMsg.value = 'Sesi login tidak valid. Silakan refresh halaman dan login ulang.'
     return
   }
@@ -407,12 +419,13 @@ async function saveProfile() {
   errorMsg.value = ''
 
   try {
-    const userId = user.value.id
+    const userId = user.value.sub
 
     // 1. Update basic profile fields
     const { error: profileError } = await supabase
       .from('users')
       .update({
+        username: form.username || null,
         full_name: form.full_name,
         birth_date: form.birth_date || null,
         updated_by: userId,

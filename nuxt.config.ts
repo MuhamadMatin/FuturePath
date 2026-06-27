@@ -3,7 +3,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
 
-  modules: ['@nuxtjs/tailwindcss', '@nuxtjs/supabase'],
+  modules: ['@nuxtjs/tailwindcss', '@nuxtjs/supabase', '@nuxt/icon'],
 
   supabase: {
     redirect: false,
@@ -27,7 +27,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'FuturePath — Bimbingan Karir Cerdas',
+      title: 'FuturePath - Bimbingan Karir Berbasis AI',
       htmlAttrs: { lang: 'id' },
       meta: [
         { charset: 'utf-8' },
@@ -35,7 +35,7 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content:
-            'Platform bimbingan konseling karir cerdas untuk siswa SMA & SMK. Temukan jalur karir terbaikmu dengan AI.',
+            'Platform bimbingan konseling karir untuk siswa SMA & SMK. Temukan jalur karir terbaikmu dengan AI.',
         },
       ],
       link: [

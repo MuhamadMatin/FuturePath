@@ -7,11 +7,11 @@
     <NuxtLink class="w-fit" to="/dashboard">
       <div class="flex items-center gap-2.5 h-16 px-5 border-b border-slate-100 dark:border-dark-border">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
-          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+          <Icon name="lucide:trending-up" class="w-5 h-5 text-white" />
         </div>
         <span class="text-lg font-bold text-slate-900 dark:text-white">Future<UiGradientText>Path</UiGradientText></span>
         <button class="ml-auto lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors" @click="$emit('close')" aria-label="Tutup menu">
-          <svg class="w-5 h-5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          <Icon name="lucide:x" class="w-5 h-5 text-slate-500 dark:text-slate-400" />
         </button>
       </div>
     </NuxtLink>
@@ -19,7 +19,7 @@
     <nav class="flex-1 p-4 space-y-1">
       <NuxtLink v-for="item in navItems" :key="item.to" :to="item.to" :class="['flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200', isActive(item.to) ? 'bg-sky-50 text-sky-700 shadow-sm dark:bg-sky-950/30 dark:text-sky-400' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-dark-hover dark:hover:text-slate-100']" @click="$emit('close')">
         <div :class="['w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-200', isActive(item.to) ? 'bg-sky-100 dark:bg-sky-900/40' : 'bg-slate-100 dark:bg-dark-card']">
-          <component :is="item.icon" :class="['w-4.5 h-4.5', isActive(item.to) ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400']" />
+          <Icon :name="item.icon" :class="['w-[18px] h-[18px]', isActive(item.to) ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400']" />
         </div>
         {{ item.label }}
       </NuxtLink>
@@ -35,7 +35,7 @@
       >
         <div v-if="profileMenuOpen" class="absolute bottom-[calc(100%+8px)] left-4 right-4 bg-white dark:bg-dark-card gap-2 flex border border-slate-200 dark:border-dark-border rounded-xl shadow-lg p-2 z-50 overflow-hidden">
           <button class="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors" @click="handleLogout">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+            <Icon name="lucide:log-out" class="w-5 h-5" />
             Keluar
           </button>
           <UiThemeToggle />
@@ -55,9 +55,7 @@
         </NuxtLink>
         
         <button class="p-2 -mr-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-50 dark:hover:bg-dark-hover rounded-xl transition-all shrink-0" @click="profileMenuOpen = !profileMenuOpen" aria-label="Toggle menu profil">
-          <svg class="w-5 h-5 transition-transform duration-200" :class="profileMenuOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-          </svg>
+          <Icon name="lucide:chevron-up" class="w-5 h-5 transition-transform duration-200" :class="profileMenuOpen ? 'rotate-180' : ''" />
         </button>
       </div>
     </div>
@@ -72,15 +70,15 @@ const route = useRoute()
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
 
-const userName = computed(() => user.value?.user_metadata?.full_name || user.value?.email?.split('@')[0] || 'Pengguna')
+const userName = computed(() => user.value?.user_metadata?.username || user.value?.user_metadata?.full_name || user.value?.email?.split('@')[0] || 'Pengguna')
 const userInitial = computed(() => userName.value.charAt(0).toUpperCase())
 const userAvatar = computed(() => user.value?.user_metadata?.avatar_url || '')
 const profileMenuOpen = ref(false)
 
 const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: defineComponent({ template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 12a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z" /></svg>` }) },
-  { to: '/dashboard/consultation', label: 'Konsultasi Karir', icon: defineComponent({ template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 00-2.455 2.456z" /></svg>` }) },
-  { to: '/dashboard/interview', label: 'Simulasi Wawancara', icon: defineComponent({ template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>` }) },
+  { to: '/dashboard', label: 'Dashboard', icon: 'lucide:layout-dashboard' },
+  { to: '/dashboard/consultation', label: 'Konsultasi Karir', icon: 'lucide:sparkles' },
+  { to: '/dashboard/interview', label: 'Simulasi Wawancara', icon: 'lucide:mic' },
 ]
 
 function isActive(path: string): boolean {
