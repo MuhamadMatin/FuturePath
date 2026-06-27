@@ -14,19 +14,18 @@ export function isValidUUID(val: unknown): val is string {
 }
 
 /**
- * Create a Supabase client using the service_role key (bypasses RLS).
- * Use this for server-side operations where admin access is needed
- * (e.g., Gemini API endpoints that also need to write to DB).
+ * Create a Supabase client using the public anon key.
+ * This replaces the old service_role logic to avoid Netlify scanner issues.
  */
 export function useSupabaseAdmin() {
   const config = useRuntimeConfig()
   const supabaseUrl = config.public?.supabaseUrl || process.env.NUXT_PUBLIC_SUPABASE_URL || ''
-  const supabaseServiceKey = config.supabaseServiceKey || process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+  const supabaseKey = config.public?.supabaseKey || process.env.NUXT_PUBLIC_SUPABASE_KEY || ''
 
-  if (!supabaseUrl || !supabaseServiceKey) {
+  if (!supabaseUrl || !supabaseKey) {
     console.error('[useSupabaseAdmin] Missing config:', {
       hasUrl: !!supabaseUrl,
-      hasKey: !!supabaseServiceKey,
+      hasKey: !!supabaseKey,
     })
     throw createError({
       statusCode: 500,
@@ -34,7 +33,7 @@ export function useSupabaseAdmin() {
     })
   }
 
-  return createClient<Database>(supabaseUrl, supabaseServiceKey, {
+  return createClient<Database>(supabaseUrl, supabaseKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
@@ -64,8 +63,8 @@ function getBearerToken(event: H3Event): string | null {
  * NOTE: The Bearer fallback uses the PUBLIC anon key (not service_role).
  * auth.getUser(token) verifies the JWT against Supabase's auth server
  * regardless of which project key initializes the client, so anon key works fine.
- * This avoids the "Invalid API key" error when SUPABASE_SERVICE_ROLE_KEY is
- * missing or invalid.
+ * regardless of which project key initializes the client, so anon key works fine.
+ * This avoids the "Invalid API key" error.
  *
  * Throws 401 if no authenticated user or invalid user ID.
  */
