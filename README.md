@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://nuxt.com" target="_blank">
-    <img src="https://raw.githubusercontent.com/nuxt/nuxt/main/.github/nuxt-logo.svg" width="200" alt="Nuxt Logo">
+    <img src="./app/assets/images/nuxt.png" width="200" alt="Nuxt Logo">
   </a>
 </p>
 
