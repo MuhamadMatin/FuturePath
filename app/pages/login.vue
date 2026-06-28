@@ -182,11 +182,6 @@
                 Daftar di sini
               </NuxtLink>
             </p>
-            <p class="text-xs text-slate-400 dark:text-slate-500">
-              Dengan masuk, kamu menyetujui
-              <span class="text-sky-600 dark:text-sky-400 hover:underline cursor-pointer">Ketentuan Layanan</span>
-              kami.
-            </p>
           </div>
         </UiGlassCard>
       </div>

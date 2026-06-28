@@ -1,5 +1,5 @@
 <template>
-  <div class="h-[calc(100vh-6rem)] lg:h-[calc(100vh-4rem)] flex flex-col animate-fade-in gap-4">
+  <div class="h-[calc(100vh-6rem)] lg:h-[calc(100vh-4rem)] flex flex-col animate-fade-in gap-4 max-w-4xl mx-auto w-full">
     <div class="flex items-start justify-between">
       <div>
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white mb-1">Konsultasi Karir AI</h1>
@@ -14,16 +14,16 @@
     <UiGlassCard class="flex-1 flex flex-col overflow-hidden p-0">
       <div class="flex-1 overflow-y-auto p-6 space-y-6">
         <div v-if="messages.length === 0" class="space-y-6 h-full flex flex-col items-center justify-center">
-      <UiGlassCard class="p-8 text-center">
+      <div class="p-8 text-center">
         <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center mx-auto mb-5 shadow-lg shadow-sky-500/20">
           <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" /></svg>
         </div>
         <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Halo {{ userName }}! Saya Konsultan Karir AI-mu 🎓</h2>
         <p class="text-slate-500 dark:text-slate-400 max-w-lg mx-auto text-sm">Saya di sini untuk membantu kamu memahami pilihan karir, memberikan saran jurusan kuliah, atau mempersiapkan langkahmu setelah lulus. Mulai dengan memilih topik di bawah atau tulis pertanyaanmu sendiri.</p>
-      </UiGlassCard>
+      </div>
       <div>
-        <p class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-3">💡 Coba tanyakan:</p>
-        <div class="flex flex-wrap gap-2"><SuggestedPrompt v-for="prompt in suggestedPrompts" :key="prompt" :text="prompt" @select="handlePromptSelect" /></div>
+        <p class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-3 text-center">💡 Coba tanyakan:</p>
+        <div class="flex flex-wrap gap-2 justify-center"><SuggestedPrompt v-for="prompt in suggestedPrompts" :key="prompt" :text="prompt" @select="handlePromptSelect" /></div>
           </div>
         </div>
 
