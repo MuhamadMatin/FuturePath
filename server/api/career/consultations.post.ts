@@ -1,5 +1,7 @@
-import { getUserIdFromEvent, useSupabaseAdmin } from '../utils/supabaseServer'
-import { GEMINI_PROMPT_CONSULTANT } from '../utils/prompts'
+import { requireUser } from '../../utils/auth'
+import { useSupabaseAdmin } from '../../utils/supabaseServer'
+import { GEMINI_PROMPT_CONSULTANT } from '../../utils/prompts'
+import { fetchGemini } from '../../utils/geminiHelper'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -19,52 +21,43 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, message: 'Consultant prompt not configured' })
   }
 
-  // Persist to database if user is authenticated
+  const userId = await requireUser(event)
   let activeConsultationId = (consultationId && isValidUUID(consultationId)) ? consultationId : null
-  let userId: string | null = null
 
   try {
-    userId = await getUserIdFromEvent(event)
-  } catch {
-    // User not authenticated, skip persistence
-  }
+    const admin = useSupabaseAdmin()
 
-  if (userId) {
-    try {
-      const admin = useSupabaseAdmin()
-
-      // Create new consultation if no valid ID provided
-      if (!activeConsultationId) {
-        const title = message.length > 60 ? message.substring(0, 60) + '...' : message
-        const { data: newConsult, error: createError_ } = await admin
-          .from('career_consultations')
-          .insert({
-            user_id: userId,
-            title,
-            status: 'active',
-            created_by: userId,
-          })
-          .select('id')
-          .single()
-
-        if (!createError_ && newConsult) {
-          activeConsultationId = newConsult.id
-        }
-      }
-
-      // Save user message
-      if (activeConsultationId) {
-        await admin.from('consultation_messages').insert({
-          consultation_id: activeConsultationId,
-          role: 'user',
-          content: message,
+    // Create new consultation if no valid ID provided
+    if (!activeConsultationId) {
+      let title = message.length > 60 ? message.substring(0, 60) + '...' : message
+      
+      const { data: newConsult, error: createError_ } = await admin
+        .from('career_consultations')
+        .insert({
+          user_id: userId,
+          title,
+          status: 'active',
           created_by: userId,
         })
+        .select('id')
+        .single()
+
+      if (!createError_ && newConsult) {
+        activeConsultationId = newConsult.id
       }
-    } catch (dbErr: any) {
-      console.error('[Chat] DB persistence error:', dbErr?.message || dbErr)
-      // Continue — chat can work without persistence
     }
+
+    // Save user message
+    if (activeConsultationId) {
+      await admin.from('consultation_messages').insert({
+        consultation_id: activeConsultationId,
+        role: 'user',
+        content: message,
+        created_by: userId,
+      })
+    }
+  } catch (dbErr: any) {
+    console.error('[Chat] DB persistence error:', dbErr?.message || dbErr)
   }
 
   // Build Gemini request
@@ -108,7 +101,7 @@ export default defineEventHandler(async (event) => {
     }, {
       maxRetries: 1,
       retryDelayMs: 2000,
-      logLabel: 'Chat',
+      logLabel: 'Career Consultation',
     })
 
     const candidate = (response as any)?.candidates?.[0]
@@ -121,15 +114,13 @@ export default defineEventHandler(async (event) => {
       candidate?.content?.parts?.[0]?.text ||
       'Maaf, saya tidak bisa memproses permintaan saat ini.'
 
-    // Bersihkan sisa karakter markdown jika AI masih mengirimkannya
     reply = reply
-      .replace(/\*\*/g, '') // Hilangkan bintang ganda (bold)
-      .replace(/^#+\s/gm, '') // Hilangkan heading (#, ##, ###)
-      .replace(/---/g, '') // Hilangkan garis (---)
+      .replace(/\*\*/g, '')
+      .replace(/^#+\s/gm, '')
+      .replace(/---/g, '')
       .trim()
 
-    // Save AI reply to database
-    if (userId && activeConsultationId) {
+    if (activeConsultationId) {
       const admin = useSupabaseAdmin()
       await admin.from('consultation_messages').insert({
         consultation_id: activeConsultationId,
@@ -142,18 +133,15 @@ export default defineEventHandler(async (event) => {
     return { reply, consultationId: activeConsultationId }
   } catch (error: any) {
     console.error('Gemini API error:', error?.data || error)
-
-    // User-friendly message for rate limit
-    if (isRateLimitError(error)) {
-      return {
-        reply: 'Maaf, layanan AI sedang sibuk saat ini. Silakan coba lagi dalam beberapa detik.',
-        consultationId: activeConsultationId,
-      }
+    if (error?.statusCode === 429) {
+      throw createError({ statusCode: 429, message: 'Mohon tunggu sebentar, sistem sedang sibuk. Coba lagi dalam beberapa detik.' })
     }
-
-    throw createError({
-      statusCode: 502,
-      message: geminiErrorMessage(error),
-    })
+    throw createError({ statusCode: 500, message: 'Gagal terhubung ke AI Consultant.' })
   }
 })
+
+// Quick valid UUID check
+function isValidUUID(id: string) {
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+  return uuidRegex.test(id)
+}

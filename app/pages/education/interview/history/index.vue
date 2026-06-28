@@ -8,10 +8,10 @@
             Riwayat Wawancara
           </h1>
           <p class="text-sm text-slate-500 dark:text-slate-400">
-            Halo, <span class="text-sky-600 dark:text-sky-400 font-medium">{{ userName }}</span> — berikut hasil simulasi wawancaramu.
+            Halo, <span class="text-sky-600 dark:text-sky-400 font-medium">{{ userName }}</span> - berikut hasil simulasi wawancaramu.
           </p>
         </div>
-        <NuxtLink to="/dashboard/interview" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-sm font-semibold shadow-lg shadow-sky-500/20 hover:shadow-xl hover:shadow-sky-500/30 active:scale-[0.98] transition-all duration-300 whitespace-nowrap">
+        <NuxtLink to="/education/interview" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-sm font-semibold shadow-lg shadow-sky-500/20 hover:shadow-xl hover:shadow-sky-500/30 active:scale-[0.98] transition-all duration-300 whitespace-nowrap">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
           Mulai Wawancara
         </NuxtLink>
@@ -56,7 +56,7 @@
         </div>
         <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">Belum Ada Wawancara</h3>
         <p class="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">Mulai simulasi wawancara pertamamu dan dapatkan evaluasi dari AI profesional.</p>
-        <NuxtLink to="/dashboard/interview" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-sm font-semibold shadow-lg shadow-sky-500/20 hover:shadow-xl active:scale-[0.98] transition-all">
+        <NuxtLink to="/education/interview" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-sm font-semibold shadow-lg shadow-sky-500/20 hover:shadow-xl active:scale-[0.98] transition-all">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
           Mulai Wawancara
         </NuxtLink>
@@ -73,7 +73,7 @@
       <NuxtLink
         v-for="interview in filteredInterviews"
         :key="interview.id"
-        :to="`/dashboard/history/interviews/${interview.id}`"
+        :to="`/education/interview/history/${interview.id}`"
         class="group p-5 rounded-xl bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-border hover:border-sky-200 dark:hover:border-sky-800 hover:shadow-lg hover:shadow-sky-500/5 transition-all duration-300"
       >
         <!-- Score Circle -->
@@ -124,7 +124,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'dashboard', middleware: ['auth'] })
 useSeoMeta({
-  title: 'Hasil Simulasi Wawancara — Cek Nilai Kamu | FuturePath',
+  title: 'Hasil Simulasi Wawancara - Cek Nilai Kamu | FuturePath',
   description: 'Lihat daftar hasil latihan interview kerjamu. Cek di mana yang masih kurang dan apa aja yang udah bagus buat persiapan kerja nanti.',
 })
 
@@ -133,20 +133,23 @@ const loading = ref(true)
 const interviews = ref<any[]>([])
 const searchQuery = ref('')
 const { authFetch } = useAuthFetch()
+const { profile, fetchProfile } = useProfile()
 
 const circumference = 2 * Math.PI * 42
-const userName = computed(() => user.value?.user_metadata?.full_name?.split(' ')[0] || user.value?.email?.split('@')[0] || 'Pengguna')
+const userName = computed(() => profile.value?.username || profile.value?.full_name || 'Pengguna')
+
+const eduInterviews = computed(() => interviews.value.filter(i => i.target_role?.startsWith('Beasiswa')))
 
 const averageScore = computed(() => {
-  const scored = interviews.value.filter((i) => typeof i.final_score === 'number')
+  const scored = eduInterviews.value.filter((i) => typeof i.final_score === 'number')
   if (scored.length === 0) return 0
   return Math.round(scored.reduce((sum, i) => sum + i.final_score, 0) / scored.length)
 })
 
 const filteredInterviews = computed(() => {
-  if (!searchQuery.value.trim()) return interviews.value
+  if (!searchQuery.value.trim()) return eduInterviews.value
   const q = searchQuery.value.toLowerCase()
-  return interviews.value.filter((i) =>
+  return eduInterviews.value.filter((i) =>
     i.target_role?.toLowerCase().includes(q) || formatDifficulty(i.difficulty).toLowerCase().includes(q)
   )
 })
@@ -180,6 +183,7 @@ function formatDate(dateStr: string) {
 }
 
 onMounted(async () => {
+  await fetchProfile()
   try {
     const data = await authFetch<any[]>('/api/history/interviews')
     interviews.value = data

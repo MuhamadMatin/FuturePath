@@ -69,21 +69,34 @@ defineEmits<{ close: [] }>()
 const route = useRoute()
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
+const { fetchProfile } = useProfile()
+const { userName } = useGetUsername()
 
-const userName = computed(() => user.value?.user_metadata?.username || user.value?.user_metadata?.full_name || user.value?.email?.split('@')[0] || 'Pengguna')
+onMounted(() => {
+  fetchProfile()
+})
+
 const userInitial = computed(() => userName.value.charAt(0).toUpperCase())
 const userAvatar = computed(() => user.value?.user_metadata?.avatar_url || '')
 const profileMenuOpen = ref(false)
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: 'lucide:layout-dashboard' },
-  { to: '/dashboard/consultation', label: 'Konsultasi Karir', icon: 'lucide:sparkles' },
-  { to: '/dashboard/interview', label: 'Simulasi Wawancara', icon: 'lucide:mic' },
+  { to: '/career/consultant', label: 'Konsultasi Karir', icon: 'lucide:sparkles' },
+  { to: '/career/interview', label: 'Simulasi Wawancara', icon: 'lucide:mic' },
+  { to: '/education/consultant', label: 'Konsultasi Pendidikan', icon: 'lucide:graduation-cap' },
+  { to: '/education/interview', label: 'Wawancara Beasiswa', icon: 'lucide:award' },
 ]
 
 function isActive(path: string): boolean {
   if (path === '/dashboard') return route.path === '/dashboard'
-  return route.path.startsWith(path)
+  
+  // Highlight active link accurately for sub-paths
+  if (route.path.startsWith(path)) {
+    return true
+  }
+  
+  return false
 }
 
 async function handleLogout() {

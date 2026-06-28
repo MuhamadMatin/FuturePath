@@ -5,13 +5,13 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-1">
-            Riwayat Konsultasi
+            Riwayat
           </h1>
           <p class="text-sm text-slate-500 dark:text-slate-400">
-            Halo, <span class="text-sky-600 dark:text-sky-400 font-medium">{{ userName }}</span> — berikut sesi konsultasi yang pernah kamu lakukan.
+            Halo, <span class="text-sky-600 dark:text-sky-400 font-medium">{{ userName }}</span> - berikut sesi konsultasi yang pernah kamu lakukan.
           </p>
         </div>
-        <NuxtLink to="/dashboard/consultation" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-sm font-semibold shadow-lg shadow-sky-500/20 hover:shadow-xl hover:shadow-sky-500/30 active:scale-[0.98] transition-all duration-300 whitespace-nowrap">
+        <NuxtLink to="/education/consultant" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-sm font-semibold shadow-lg shadow-sky-500/20 hover:shadow-xl hover:shadow-sky-500/30 active:scale-[0.98] transition-all duration-300 whitespace-nowrap">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
           Konsultasi Baru
         </NuxtLink>
@@ -51,7 +51,7 @@
         </div>
         <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">Belum Ada Konsultasi</h3>
         <p class="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">Mulai konsultasi pertamamu dan dapatkan panduan karir dari AI yang memahami dunia kerja Indonesia.</p>
-        <NuxtLink to="/dashboard/consultation" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-sm font-semibold shadow-lg shadow-sky-500/20 hover:shadow-xl active:scale-[0.98] transition-all">
+        <NuxtLink to="/education/consultant" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-sm font-semibold shadow-lg shadow-sky-500/20 hover:shadow-xl active:scale-[0.98] transition-all">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" /></svg>
           Mulai Konsultasi
         </NuxtLink>
@@ -68,7 +68,7 @@
       <NuxtLink
         v-for="c in filteredConsultations"
         :key="c.id"
-        :to="`/dashboard/history/consultations/${c.id}`"
+        :to="`/education/consultant/history/${c.id}`"
         class="group flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-dark-card border border-slate-100 dark:border-dark-border hover:border-sky-200 dark:hover:border-sky-800 hover:shadow-lg hover:shadow-sky-500/5 transition-all duration-300"
       >
         <!-- Icon -->
@@ -125,13 +125,16 @@ const loading = ref(true)
 const consultations = ref<any[]>([])
 const searchQuery = ref('')
 const { authFetch } = useAuthFetch()
+const { profile, fetchProfile } = useProfile()
 
-const userName = computed(() => user.value?.user_metadata?.full_name?.split(' ')[0] || user.value?.email?.split('@')[0] || 'Pengguna')
+const userName = computed(() => profile.value?.username || profile.value?.full_name || 'Pengguna')
+
+const eduConsultations = computed(() => consultations.value.filter(c => c.title?.startsWith('[Pendidikan]')))
 
 const filteredConsultations = computed(() => {
-  if (!searchQuery.value.trim()) return consultations.value
+  if (!searchQuery.value.trim()) return eduConsultations.value
   const q = searchQuery.value.toLowerCase()
-  return consultations.value.filter((c) =>
+  return eduConsultations.value.filter((c) =>
     c.title?.toLowerCase().includes(q) || c.snippet?.toLowerCase().includes(q)
   )
 })
@@ -141,6 +144,7 @@ function formatDate(dateStr: string) {
 }
 
 onMounted(async () => {
+  await fetchProfile()
   try {
     const data = await authFetch<any[]>('/api/history/consultations')
     consultations.value = data

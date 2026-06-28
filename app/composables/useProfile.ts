@@ -41,13 +41,14 @@ export function useProfile() {
   const supabase = useSupabaseClient<Database>()
   const user = useSupabaseUser()
 
-  const profile = ref<UserProfile | null>(null)
-  const skills = ref<UserSkill[]>([])
-  const educations = ref<UserEducation[]>([])
-  const loading = ref(false)
-  const error = ref<string | null>(null)
+  const profile = useState<UserProfile | null>('user_profile', () => null)
+  const skills = useState<UserSkill[]>('user_skills', () => [])
+  const educations = useState<UserEducation[]>('user_educations', () => [])
+  const loading = useState<boolean>('profile_loading', () => false)
+  const error = useState<string | null>('profile_error', () => null)
 
-  async function fetchProfile() {
+
+  async function fetchProfile(force = false) {
     if (!user.value) {
       error.value = 'Pengguna belum login.'
       return

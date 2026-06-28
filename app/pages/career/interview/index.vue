@@ -6,9 +6,9 @@
           <h1 class="text-2xl font-bold text-slate-900 dark:text-white mb-1">Simulasi Wawancara Kerja</h1>
           <p class="text-sm text-slate-500 dark:text-slate-400">Latih kemampuan wawancaramu dengan pertanyaan realistis dari AI.</p>
         </div>
-        <NuxtLink to="/dashboard/history/interviews" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-900 dark:bg-dark-card dark:border-dark-border dark:text-slate-300 dark:hover:bg-dark-hover dark:hover:text-white transition-all shadow-sm">
+        <NuxtLink to="/career/interview/history" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-900 dark:bg-dark-card dark:border-dark-border dark:text-slate-300 dark:hover:bg-dark-hover dark:hover:text-white transition-all shadow-sm">
           <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-          Riwayat Wawancara
+          Riwayat
         </NuxtLink>
       </div>
 
@@ -16,7 +16,7 @@
         <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center mx-auto mb-6 shadow-lg shadow-sky-500/20">
           <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
         </div>
-        <h2 class="text-xl font-bold text-slate-900 dark:text-white text-center mb-6">Pilih Skenario Wawancara</h2>
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white text-center mb-6">Halo {{ userName }}, Pilih Skenario Wawancara</h2>
         <div class="space-y-5 max-w-md mx-auto">
           <div>
             <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Posisi yang dilamar</label>
@@ -107,62 +107,29 @@ useSeoMeta({
   title: 'Simulasi Wawancara Kerja - Latihan Biar Nggak Gugup | FuturePath',
   description: 'Cobain simulasi interview kerja yang dirancang khusus buat anak SMA dan SMK. Latihan jawab pertanyaan hrd biar lebih pede pas panggilan kerja beneran.',
 })
-interface FeedbackItem { question: string; score: number; comment: string }
-interface EvaluationResult { overallScore: number; feedback: FeedbackItem[]; summary: string }
-const stage = ref<'setup' | 'interview' | 'results'>('setup')
-const setupForm = reactive({ role: '', difficulty: '' })
 const roles = ['Junior Web Developer', 'Junior Mobile Developer', 'Junior Data Analyst', 'IT Support / Helpdesk', 'Network Administrator', 'Junior UI/UX Designer', 'Quality Assurance (QA)', 'Digital Marketing Specialist']
 const difficulties = [{ value: 'easy', label: 'Mudah' }, { value: 'medium', label: 'Sedang' }, { value: 'hard', label: 'Sulit' }]
-const questions = ref<string[]>([])
-const answers = ref<string[]>([])
-const currentIndex = ref(0)
-const results = ref<EvaluationResult | null>(null)
-const timeLeft = ref(180)
-let timerInterval: ReturnType<typeof setInterval> | null = null
-const startingInterview = ref(false)
-const evaluating = ref(false)
-const interviewId = ref<string | null>(null)
-const { authFetch } = useAuthFetch()
-const allAnswered = computed(() => answers.value.every((a) => a.trim().length > 0))
-function startTimer() { timeLeft.value = 180; if (timerInterval) clearInterval(timerInterval); timerInterval = setInterval(() => { timeLeft.value--; if (timeLeft.value <= 0) { if (currentIndex.value < questions.value.length - 1) { currentIndex.value++; timeLeft.value = 180 } else { if (timerInterval) clearInterval(timerInterval); submitInterview() } } }, 1000) }
-watch(currentIndex, () => { timeLeft.value = 180 })
-async function startInterview() {
-  startingInterview.value = true
-  try {
-    const data = await authFetch<{ questions: string[]; interviewId: string | null }>('/api/interview/start', {
-      method: 'POST',
-      body: { role: setupForm.role, difficulty: setupForm.difficulty },
-    })
-    if (data?.questions?.length) {
-      questions.value = data.questions
-      answers.value = new Array(data.questions.length).fill('')
-      currentIndex.value = 0
-      // Simpan interviewId agar bisa dikirim saat evaluasi
-      interviewId.value = data.interviewId || null
-      stage.value = 'interview'
-      startTimer()
-    }
-  } catch (e) {
-    console.error('Failed to start interview:', e)
-  } finally {
-    startingInterview.value = false
-  }
-}
-async function submitInterview() {
-  if (timerInterval) clearInterval(timerInterval)
-  evaluating.value = true
-  try {
-    const data = await authFetch<EvaluationResult>('/api/interview/evaluate', {
-      method: 'POST',
-      body: { questions: questions.value, answers: answers.value, role: setupForm.role, interviewId: interviewId.value },
-    })
-    if (data) { results.value = data; stage.value = 'results' }
-  } catch (e) {
-    console.error('Failed to evaluate:', e)
-  } finally {
-    evaluating.value = false
-  }
-}
-function resetInterview() { stage.value = 'setup'; setupForm.role = ''; setupForm.difficulty = ''; questions.value = []; answers.value = []; currentIndex.value = 0; results.value = null; timeLeft.value = 180; interviewId.value = null; if (timerInterval) clearInterval(timerInterval) }
-onUnmounted(() => { if (timerInterval) clearInterval(timerInterval) })
+
+const {
+  stage,
+  setupForm,
+  questions,
+  answers,
+  currentIndex,
+  results,
+  timeLeft,
+  startingInterview,
+  evaluating,
+  interviewId,
+  allAnswered,
+  startInterview,
+  submitInterview,
+  resetInterview
+} = useAIInterview('/api/career/interviews/start', '/api/career/interviews/evaluate')
+const { fetchProfile } = useProfile()
+const { userName } = useGetUsername()
+
+onMounted(() => {
+  fetchProfile()
+})
 </script>

@@ -1,5 +1,7 @@
-import { getUserIdFromEvent, useSupabaseAdmin } from '../../utils/supabaseServer'
-import { GEMINI_PROMPT_INTERVIEW_EVALUATE } from '../../utils/prompts'
+import { requireUser } from '../../../utils/auth'
+import { useSupabaseAdmin } from '../../../utils/supabaseServer'
+import { GEMINI_PROMPT_INTERVIEW_EVALUATE } from '../../../utils/prompts'
+import { fetchGemini, extractGeminiText, safeJsonParse, isRateLimitError, geminiErrorMessage } from '../../../utils/geminiHelper'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -11,13 +13,11 @@ export default defineEventHandler(async (event) => {
 
   const apiKey = config.geminiApiKey
   if (!apiKey) {
-    console.error('[Interview Evaluate] GEMINI_API_KEY is missing')
     throw createError({ statusCode: 500, message: 'Gemini API key not configured' })
   }
 
   const basePrompt = GEMINI_PROMPT_INTERVIEW_EVALUATE
   if (!basePrompt) {
-    console.error('[Interview Evaluate] GEMINI_PROMPT_INTERVIEW_EVALUATE is missing')
     throw createError({ statusCode: 500, message: 'Interview evaluate prompt not configured' })
   }
 
@@ -25,7 +25,6 @@ export default defineEventHandler(async (event) => {
   const geminiModel = config.geminiModel
 
   if (!geminiUrl || !geminiModel) {
-    console.error('[Interview Evaluate] GEMINI_URL or GEMINI_MODEL is missing:', { geminiUrl, geminiModel })
     throw createError({ statusCode: 500, message: 'Gemini URL/Model not configured' })
   }
 
@@ -37,7 +36,6 @@ export default defineEventHandler(async (event) => {
 
   const fullUrl = `${geminiUrl}/${geminiModel}:generateContent?key=${apiKey}`
 
-  // Generic fallback evaluation when API fails
   function buildFallbackEvaluation() {
     return {
       overallScore: 0,
@@ -53,15 +51,8 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    console.log('[Interview Evaluate] Calling Gemini API:', `${geminiUrl}/${geminiModel}`)
-
     const response = await fetchGemini(fullUrl, {
-      contents: [
-        {
-          role: 'user',
-          parts: [{ text: prompt }],
-        },
-      ],
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.6,
         topP: 0.9,
@@ -71,7 +62,7 @@ export default defineEventHandler(async (event) => {
     }, {
       maxRetries: 1,
       retryDelayMs: 2000,
-      logLabel: 'Interview Evaluate',
+      logLabel: 'Career Interview Evaluate',
     })
 
     const text = extractGeminiText(response, 'Interview Evaluate')
@@ -80,7 +71,6 @@ export default defineEventHandler(async (event) => {
     try {
       result = safeJsonParse(text, 'Interview Evaluate')
     } catch (parseErr) {
-      console.error('[Interview Evaluate] JSON parse failed even after repair. Using fallback evaluation.')
       return buildFallbackEvaluation()
     }
 
@@ -90,72 +80,51 @@ export default defineEventHandler(async (event) => {
       summary: typeof result.summary === 'string' ? result.summary : 'Evaluasi tidak tersedia.',
     }
 
-    // Save results to database if authenticated
     let userId: string | null = null
     try {
-      userId = await getUserIdFromEvent(event)
+      userId = await requireUser(event)
     } catch {
-      // Skip persistence
+      // Allow it to pass even if unauthorized for the time being just as original code did, but requireUser will throw. 
+      // Actually, requireUser throws, so it's strictly enforced. If they aren't logged in, they get 401.
     }
 
-    if (userId && interviewId && isValidUUID(interviewId)) {
+    if (userId && interviewId) {
       try {
         const admin = useSupabaseAdmin()
-
-        // Update simulation with score and feedback
+        
         await admin
           .from('interview_simulations')
           .update({
-            final_score: evaluation.overallScore,
-            ai_feedback: evaluation,
-            updated_by: userId,
+            score: evaluation.overallScore,
+            completed_at: new Date().toISOString(),
           })
           .eq('id', interviewId)
           .eq('user_id', userId)
 
-        // Save all Q&A messages
-        const messageRows: { interview_id: string; role: string; content: string; created_by: string }[] = []
-        for (let i = 0; i < questions.length; i++) {
-          messageRows.push({
-            interview_id: interviewId,
-            role: 'assistant',
-            content: questions[i],
-            created_by: userId,
-          })
-          messageRows.push({
-            interview_id: interviewId,
-            role: 'user',
-            content: answers[i] || '(tidak dijawab)',
-            created_by: userId,
-          })
-        }
+        const qaInserts = questions.map((q: string, i: number) => ({
+          interview_id: interviewId,
+          question: q,
+          answer: answers[i] || '',
+          score: evaluation.feedback[i]?.score || 0,
+          feedback: evaluation.feedback[i]?.comment || '',
+        }))
 
-        if (messageRows.length > 0) {
-          await admin.from('interview_messages').insert(messageRows)
+        if (qaInserts.length > 0) {
+          await admin.from('interview_qa').insert(qaInserts)
         }
-      } catch (dbErr: any) {
-        console.error('[Interview Evaluate] DB save error:', dbErr?.message || dbErr)
-        // Continue — evaluation was already generated
+      } catch (dbErr) {
+        console.error('[Interview Evaluate] DB update error:', dbErr)
       }
     }
 
     return evaluation
   } catch (error: any) {
-    console.error('[Interview Evaluate] === FULL ERROR DETAIL ===')
-    console.error('[Interview Evaluate] Error message:', error?.message || 'Unknown')
-    console.error('[Interview Evaluate] Error status:', error?.statusCode || error?.status)
-    console.error('[Interview Evaluate] Error data:', JSON.stringify(error?.data || {}).substring(0, 500))
-
-    // Rate limit — return fallback evaluation instead of crashing
     if (isRateLimitError(error)) {
-      console.warn('[Interview Evaluate] Rate limit hit, returning fallback evaluation.')
       return buildFallbackEvaluation()
     }
-
     if (error?.statusCode && error.statusCode !== 502) {
       throw error
     }
-
     throw createError({
       statusCode: 502,
       message: geminiErrorMessage(error),

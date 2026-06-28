@@ -7,7 +7,7 @@
         <p class="text-slate-500 dark:text-slate-400 max-w-2xl mx-auto">Dari konsultasi karir hingga simulasi wawancara, FuturePath membantu mempersiapkan masa depanmu.</p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 auto-rows-fr">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         <div class="md:col-span-2 lg:col-span-2 animate-slide-up">
           <BentoCard color="blue" to="/dashboard/consultation"><BentoCardContent title="Konsultan Karir AI" description="Dapatkan panduan karir yang dipersonalisasi dari AI yang memahami konteks pendidikan Indonesia. Seperti guru BK yang selalu siap membantumu kapan saja." icon="sparkle" color="blue" /></BentoCard>
         </div>

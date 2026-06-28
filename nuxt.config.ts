@@ -31,7 +31,7 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content:
-            'Platform bimbingan konseling karir untuk siswa SMA & SMK. Temukan jalur karir terbaikmu dengan AI.',
+            'Temukan panduan karir, simulasi interview, dan tes minat bakat buat siswa SMA/SMK di FuturePath. Yuk, siapkan masa depanmu mulai sekarang!',
         },
       ],
       link: [

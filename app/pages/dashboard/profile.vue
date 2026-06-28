@@ -1,6 +1,6 @@
 <template>
-  <div class="max-w-3xl mx-auto space-y-6 animate-fade-in">
-    <div class="flex items-center justify-between">
+  <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-6 animate-fade-in">
+    <div class="col-span-1 md:col-span-4 flex items-center justify-between">
       <div>
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white mb-1">Profil Saya</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400">Kelola informasi pribadi dan keahlianmu</p>
@@ -8,19 +8,19 @@
     </div>
 
     <!-- Loading State -->
-    <div v-if="loadingProfile" class="space-y-4">
-      <UiGlassCard class="p-8">
+    <div v-if="loadingProfile" class="col-span-1 md:col-span-4 space-y-4">
+      <BentoCard>
         <div class="flex flex-col items-center gap-4">
           <div class="w-20 h-20 rounded-full bg-slate-200 dark:bg-dark-hover animate-pulse" />
           <div class="w-40 h-4 bg-slate-200 dark:bg-dark-hover rounded animate-pulse" />
           <div class="w-56 h-3 bg-slate-200 dark:bg-dark-hover rounded animate-pulse" />
         </div>
-      </UiGlassCard>
+      </BentoCard>
     </div>
 
     <template v-else>
       <!-- Account Info (Read-only) -->
-      <UiGlassCard class="p-6">
+      <BentoCard class="col-span-1 md:col-span-4">
         <div class="flex items-center gap-5">
           <div class="w-16 h-16 rounded-full bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/20 overflow-hidden ring-4 ring-white dark:ring-dark-border shrink-0">
             <img v-if="userAvatar" :src="userAvatar" :alt="form.full_name" class="w-full h-full object-cover" />
@@ -35,12 +35,12 @@
             </span>
           </div>
         </div>
-      </UiGlassCard>
+      </BentoCard>
 
       <!-- Editable Form -->
-      <form @submit.prevent="saveProfile">
+      <form @submit.prevent="saveProfile" class="col-span-1 md:col-span-4 grid grid-cols-1 md:grid-cols-4 gap-6">
         <!-- Basic Info -->
-        <UiGlassCard class="p-6 mb-6">
+        <BentoCard class="col-span-1 md:col-span-2">
           <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-5 flex items-center gap-2">
             <svg class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
             Informasi Pribadi
@@ -73,10 +73,10 @@
               />
             </div>
           </div>
-        </UiGlassCard>
+        </BentoCard>
 
         <!-- Skills -->
-        <UiGlassCard class="p-6 mb-6">
+        <BentoCard class="col-span-1 md:col-span-2">
           <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-5 flex items-center gap-2">
             <svg class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" /></svg>
             Keahlian
@@ -95,10 +95,10 @@
               placeholder="Cari soft skill (misal: Komunikasi, Kepemimpinan...)"
             />
           </div>
-        </UiGlassCard>
+        </BentoCard>
 
         <!-- Education -->
-        <UiGlassCard class="p-6 mb-6">
+        <BentoCard class="col-span-1 md:col-span-4">
           <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-5 flex items-center gap-2">
             <svg class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.438 60.438 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.636 50.636 0 00-2.658-.813A59.906 59.906 0 0112 3.493a59.903 59.903 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" /></svg>
             Pendidikan
@@ -176,7 +176,7 @@
               Tambah Pendidikan
             </button>
           </div>
-        </UiGlassCard>
+        </BentoCard>
 
         <!-- Save Button -->
         <div class="flex justify-end">

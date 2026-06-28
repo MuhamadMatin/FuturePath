@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex items-center gap-3">
       <NuxtLink
-        to="/dashboard/history/consultations"
+        to="/career/consultant/history"
         class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
       >
         <svg class="w-5 h-5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
@@ -74,6 +74,8 @@ const route = useRoute()
 const loading = ref(true)
 const consultation = ref<any>(null)
 const { authFetch } = useAuthFetch()
+const { fetchProfile } = useProfile()
+const { userName } = useGetUsername()
 
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -84,6 +86,7 @@ function formatTime(dateStr: string) {
 }
 
 onMounted(async () => {
+  await fetchProfile()
   try {
     const data = await authFetch(`/api/history/consultations/${route.params.id}`)
     consultation.value = data

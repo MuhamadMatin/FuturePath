@@ -1,5 +1,7 @@
-import { getUserIdFromEvent, useSupabaseAdmin } from '../../utils/supabaseServer'
-import { GEMINI_PROMPT_INTERVIEW_START } from '../../utils/prompts'
+import { requireUser } from '../../../utils/auth'
+import { useSupabaseAdmin } from '../../../utils/supabaseServer'
+import { GEMINI_PROMPT_INTERVIEW_START } from '../../../utils/prompts'
+import { fetchGemini, extractGeminiText, safeJsonParse, isRateLimitError, geminiErrorMessage } from '../../../utils/geminiHelper'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -11,13 +13,11 @@ export default defineEventHandler(async (event) => {
 
   const apiKey = config.geminiApiKey
   if (!apiKey) {
-    console.error('[Interview Start] GEMINI_API_KEY is missing from runtimeConfig')
     throw createError({ statusCode: 500, message: 'Gemini API key not configured' })
   }
 
   const basePrompt = GEMINI_PROMPT_INTERVIEW_START
   if (!basePrompt) {
-    console.error('[Interview Start] GEMINI_PROMPT_INTERVIEW_START is missing')
     throw createError({ statusCode: 500, message: 'Interview start prompt not configured' })
   }
 
@@ -25,43 +25,32 @@ export default defineEventHandler(async (event) => {
   const geminiModel = config.geminiModel
 
   if (!geminiUrl || !geminiModel) {
-    console.error('[Interview Start] GEMINI_URL or GEMINI_MODEL is missing:', { geminiUrl, geminiModel })
     throw createError({ statusCode: 500, message: 'Gemini URL/Model not configured' })
   }
 
-  // Create DB record if authenticated
+  const userId = await requireUser(event)
   let interviewId: string | null = null
-  let userId: string | null = null
 
   try {
-    userId = await getUserIdFromEvent(event)
-  } catch {
-    // User not authenticated, skip persistence
-  }
+    const admin = useSupabaseAdmin()
+    const { data: newInterview, error: createErr } = await admin
+      .from('interview_simulations')
+      .insert({
+        user_id: userId,
+        target_role: role,
+        difficulty,
+        created_by: userId,
+      })
+      .select('id')
+      .single()
 
-  if (userId) {
-    try {
-      const admin = useSupabaseAdmin()
-      const { data: newInterview, error: createErr } = await admin
-        .from('interview_simulations')
-        .insert({
-          user_id: userId,
-          target_role: role,
-          difficulty,
-          created_by: userId,
-        })
-        .select('id')
-        .single()
-
-      if (createErr) {
-        console.error('[Interview Start] DB insert error:', createErr.message)
-      } else if (newInterview) {
-        interviewId = newInterview.id
-      }
-    } catch (dbErr) {
-      console.error('[Interview Start] DB connection error:', dbErr)
-      // Continue — interview can work without persistence
+    if (createErr) {
+      console.error('[Interview Start] DB insert error:', createErr.message)
+    } else if (newInterview) {
+      interviewId = newInterview.id
     }
+  } catch (dbErr) {
+    console.error('[Interview Start] DB connection error:', dbErr)
   }
 
   const difficultyMap: Record<string, string> = {
@@ -70,11 +59,10 @@ export default defineEventHandler(async (event) => {
     hard: 'sulit (pertanyaan teknis mendalam, studi kasus, dan behavioral questions kompleks)',
   }
 
-  const prompt = `${basePrompt}\n\nPosisi: "${role}"\nTingkat kesulitan: ${difficultyMap[difficulty] || 'sedang'}\n\nKembalikan HANYA JSON array berisi tepat 5 string pertanyaan wawancara, tanpa teks lain.\nContoh format: ["Pertanyaan 1?", "Pertanyaan 2?", "Pertanyaan 3?", "Pertanyaan 4?", "Pertanyaan 5?"]`
+  const prompt = `${basePrompt}\n\nTopik/Posisi/Beasiswa: "${role}"\nTingkat kesulitan: ${difficultyMap[difficulty] || 'sedang'}\n\nKembalikan HANYA JSON array berisi tepat 5 string pertanyaan wawancara, tanpa teks lain.\nContoh format: ["Pertanyaan 1?", "Pertanyaan 2?", "Pertanyaan 3?", "Pertanyaan 4?", "Pertanyaan 5?"]`
 
   const fullUrl = `${geminiUrl}/${geminiModel}:generateContent?key=${apiKey}`
 
-  // Static fallback questions if all API attempts fail
   const fallbackQuestions: Record<string, string[]> = {
     easy: [
       'Ceritakan tentang diri Anda dan mengapa Anda tertarik dengan posisi ini.',
@@ -100,15 +88,8 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    console.log('[Interview Start] Calling Gemini API:', `${geminiUrl}/${geminiModel}`)
-
     const response = await fetchGemini(fullUrl, {
-      contents: [
-        {
-          role: 'user',
-          parts: [{ text: prompt }],
-        },
-      ],
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.8,
         topP: 0.9,
@@ -118,26 +99,22 @@ export default defineEventHandler(async (event) => {
     }, {
       maxRetries: 1,
       retryDelayMs: 2000,
-      logLabel: 'Interview Start',
+      logLabel: 'Career Interview Start',
     })
 
     const text = extractGeminiText(response, 'Interview Start')
 
-    // Safe JSON parse with truncation repair
     let questions: string[]
     try {
       questions = safeJsonParse<string[]>(text, 'Interview Start')
     } catch (parseErr) {
-      console.error('[Interview Start] JSON parse failed even after repair. Using fallback questions.')
       return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
     }
 
     if (!Array.isArray(questions) || questions.length === 0) {
-      console.error('[Interview Start] Invalid questions format:', typeof questions, questions)
       return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
     }
 
-    // Ensure all items are strings
     const validQuestions = questions
       .filter((q): q is string => typeof q === 'string' && q.trim().length > 0)
       .slice(0, 5)
@@ -148,23 +125,12 @@ export default defineEventHandler(async (event) => {
 
     return { questions: validQuestions, interviewId }
   } catch (error: any) {
-    // Detailed error logging for debugging
-    console.error('[Interview Start] === FULL ERROR DETAIL ===')
-    console.error('[Interview Start] Error message:', error?.message || 'Unknown error')
-    console.error('[Interview Start] Error status:', error?.statusCode || error?.status)
-    console.error('[Interview Start] Error data:', JSON.stringify(error?.data || {}).substring(0, 500))
-
-    // Rate limit — return user-friendly error with fallback
     if (isRateLimitError(error)) {
-      console.warn('[Interview Start] Rate limit hit, returning fallback questions.')
       return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
     }
-
-    // If it's already an H3 error (from our createError calls), re-throw as-is
     if (error?.statusCode && error.statusCode !== 502) {
       throw error
     }
-
     throw createError({
       statusCode: 502,
       message: geminiErrorMessage(error),

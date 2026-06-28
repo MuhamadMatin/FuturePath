@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex items-center gap-3">
       <NuxtLink
-        to="/dashboard/history/interviews"
+        to="/career/interview/history"
         class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
       >
         <svg class="w-5 h-5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
@@ -28,7 +28,7 @@
       <UiGlassCard v-if="feedback?.summary" class="p-6">
         <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
           <svg class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" /></svg>
-          Ringkasan
+          Ringkasan Evaluasi {{ userName }}
         </h3>
         <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{{ feedback.summary }}</p>
       </UiGlassCard>
@@ -52,7 +52,7 @@
 
       <!-- Back Button -->
       <div class="text-center pt-4">
-        <UiBaseButton variant="secondary" to="/dashboard/history/interviews">
+        <UiBaseButton variant="secondary" to="/career/interview/history">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
           Kembali ke Daftar
         </UiBaseButton>
@@ -83,7 +83,15 @@ const route = useRoute()
 const loading = ref(true)
 const simulation = ref<any>(null)
 const { authFetch } = useAuthFetch()
-const feedback = computed(() => simulation.value?.ai_feedback || null)
+const { fetchProfile } = useProfile()
+const { userName } = useGetUsername()
+
+const feedback = computed(() => {
+  if (typeof simulation.value?.ai_feedback === 'string') {
+    try { return JSON.parse(simulation.value.ai_feedback) } catch { return null }
+  }
+  return simulation.value?.ai_feedback
+})
 
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -102,6 +110,7 @@ function getUserAnswer(questionIndex: number): string {
 }
 
 onMounted(async () => {
+  await fetchProfile()
   try {
     const data = await authFetch(`/api/history/interviews/${route.params.id}`)
     simulation.value = data

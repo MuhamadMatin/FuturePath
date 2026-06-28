@@ -1,0 +1,139 @@
+import { requireUser } from '../../../utils/auth'
+import { useSupabaseAdmin } from '../../../utils/supabaseServer'
+import { GEMINI_PROMPT_SCHOLARSHIP_INTERVIEW_START } from '../../../utils/prompts'
+import { fetchGemini, extractGeminiText, safeJsonParse, isRateLimitError, geminiErrorMessage } from '../../../utils/geminiHelper'
+
+export default defineEventHandler(async (event) => {
+  const config = useRuntimeConfig()
+  const { role, difficulty } = await readBody(event)
+
+  if (!role || !difficulty) {
+    throw createError({ statusCode: 400, message: 'Role and difficulty are required' })
+  }
+
+  const apiKey = config.geminiApiKey
+  if (!apiKey) {
+    throw createError({ statusCode: 500, message: 'Gemini API key not configured' })
+  }
+
+  const basePrompt = GEMINI_PROMPT_SCHOLARSHIP_INTERVIEW_START
+  if (!basePrompt) {
+    throw createError({ statusCode: 500, message: 'Interview start prompt not configured' })
+  }
+
+  const geminiUrl = config.geminiUrl
+  const geminiModel = config.geminiModel
+
+  if (!geminiUrl || !geminiModel) {
+    throw createError({ statusCode: 500, message: 'Gemini URL/Model not configured' })
+  }
+
+  const userId = await requireUser(event)
+  let interviewId: string | null = null
+
+  try {
+    const admin = useSupabaseAdmin()
+    const { data: newInterview, error: createErr } = await admin
+      .from('interview_simulations')
+      .insert({
+        user_id: userId,
+        target_role: role,
+        difficulty,
+        created_by: userId,
+      })
+      .select('id')
+      .single()
+
+    if (createErr) {
+      console.error('[Interview Start] DB insert error:', createErr.message)
+    } else if (newInterview) {
+      interviewId = newInterview.id
+    }
+  } catch (dbErr) {
+    console.error('[Interview Start] DB connection error:', dbErr)
+  }
+
+  const difficultyMap: Record<string, string> = {
+    easy: 'mudah (pertanyaan dasar tentang motivasi, perkenalan diri, dan latar belakang)',
+    medium: 'sedang (pertanyaan situasional, kepemimpinan, dan kontribusi sosial)',
+    hard: 'sulit (pertanyaan mendalam tentang visi misi, problem-solving, dan kelayakan beasiswa)',
+  }
+
+  const prompt = `${basePrompt}\n\nTopik/Posisi/Beasiswa: "${role}"\nTingkat kesulitan: ${difficultyMap[difficulty] || 'sedang'}\n\nKembalikan HANYA JSON array berisi tepat 5 string pertanyaan wawancara, tanpa teks lain.\nContoh format: ["Pertanyaan 1?", "Pertanyaan 2?", "Pertanyaan 3?", "Pertanyaan 4?", "Pertanyaan 5?"]`
+
+  const fullUrl = `${geminiUrl}/${geminiModel}:generateContent?key=${apiKey}`
+
+  const fallbackQuestions: Record<string, string[]> = {
+    easy: [
+      'Ceritakan tentang diri Anda dan mengapa Anda mendaftar beasiswa ini.',
+      'Apa motivasi terbesar Anda dalam melanjutkan pendidikan?',
+      'Bagaimana Anda menggambarkan kekuatan dan kelemahan Anda?',
+      'Apa rencana studi Anda ke depannya?',
+      'Di mana Anda melihat diri Anda dalam 5 tahun ke depan?',
+    ],
+    medium: [
+      'Ceritakan pengalaman saat Anda aktif dalam kegiatan organisasi atau kepanitiaan.',
+      'Bagaimana Anda memprioritaskan tugas ketika menghadapi banyak deadline akademik dan non-akademik?',
+      'Berikan contoh kontribusi sosial atau masyarakat yang pernah Anda lakukan.',
+      'Jelaskan pencapaian yang paling Anda banggakan di sekolah.',
+      'Mengapa kami harus memilih Anda dibandingkan kandidat lainnya?',
+    ],
+    hard: [
+      'Jelaskan visi besar Anda untuk menyelesaikan suatu permasalahan di Indonesia dan bagaimana beasiswa ini membantu Anda.',
+      'Bagaimana Anda menangani kegagalan besar dalam hidup Anda?',
+      'Berikan contoh situasi di mana Anda harus memimpin sebuah tim melewati masa krisis.',
+      'Jika Anda tidak mendapatkan beasiswa ini, apa rencana cadangan Anda?',
+      'Ceritakan saat Anda harus mempertahankan prinsip atau integritas di tengah tekanan teman sebaya.',
+    ],
+  }
+
+  try {
+    const response = await fetchGemini(fullUrl, {
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.8,
+        topP: 0.9,
+        maxOutputTokens: 512,
+        response_mime_type: 'application/json',
+      },
+    }, {
+      maxRetries: 1,
+      retryDelayMs: 2000,
+      logLabel: 'Education Interview Start',
+    })
+
+    const text = extractGeminiText(response, 'Interview Start')
+
+    let questions: string[]
+    try {
+      questions = safeJsonParse<string[]>(text, 'Interview Start')
+    } catch (parseErr) {
+      return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
+    }
+
+    if (!Array.isArray(questions) || questions.length === 0) {
+      return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
+    }
+
+    const validQuestions = questions
+      .filter((q): q is string => typeof q === 'string' && q.trim().length > 0)
+      .slice(0, 5)
+
+    if (validQuestions.length === 0) {
+      return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
+    }
+
+    return { questions: validQuestions, interviewId }
+  } catch (error: any) {
+    if (isRateLimitError(error)) {
+      return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
+    }
+    if (error?.statusCode && error.statusCode !== 502) {
+      throw error
+    }
+    throw createError({
+      statusCode: 502,
+      message: geminiErrorMessage(error),
+    })
+  }
+})
