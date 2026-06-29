@@ -96,7 +96,7 @@ Aksi Pengguna (Konsultasi / Interview)
 
 | Layer       | Teknologi                              |
 | ----------- | --------------------------------------- |
-| Framework   | Nuxt 3 (Vue.js)                         |
+| Framework   | Nuxt 4 (Vue.js)                         |
 | Styling     | Tailwind CSS (`@nuxtjs/tailwindcss`)    |
 | Auth & DB   | Supabase (`@nuxtjs/supabase`)           |
 | AI Engine   | Google Gemini API                        |
