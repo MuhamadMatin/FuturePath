@@ -9,6 +9,7 @@ export function useAIConsultation(endpoint: string) {
   const messages = ref<ChatMessage[]>([])
   const userInput = ref('')
   const loading = ref(false)
+  const errorMessage = ref<string | null>(null)
   const textareaRef = ref<HTMLTextAreaElement>()
   const consultationId = ref<string | null>(null)
   
@@ -50,17 +51,22 @@ export function useAIConsultation(endpoint: string) {
         role: 'assistant',
         content: data?.reply || 'Maaf, terjadi kesalahan. Silakan coba lagi.'
       })
+      errorMessage.value = null
     } catch (err: any) {
       console.error('Chat error:', err)
-      if (err.statusCode && err.statusCode >= 400 && err.statusCode !== 429) {
-        throw createError(err)
+      const statusCode = err?.statusCode || err?.status || 500
+      let userMessage = 'Maaf, terjadi kesalahan koneksi. Silakan coba lagi.'
+      
+      if (statusCode === 503) {
+        userMessage = 'Layanan AI saat ini sedang sibuk. Mohon tunggu beberapa saat dan coba lagi.'
+      } else if (statusCode === 429) {
+        userMessage = 'Mohon tunggu sebentar, sistem sedang sibuk. Silakan coba lagi.'
+      } else if (statusCode === 401) {
+        userMessage = 'Sesi Anda telah berakhir. Silakan login kembali.'
       }
-      messages.value.push({
-        role: 'assistant',
-        content: err.statusCode === 429 
-          ? 'Mohon tunggu sebentar, sistem sedang sibuk. Silakan coba lagi.' 
-          : 'Maaf, terjadi kesalahan koneksi. Silakan coba lagi.'
-      })
+      
+      errorMessage.value = userMessage
+      messages.value.push({ role: 'assistant', content: userMessage })
     } finally {
       loading.value = false
     }
@@ -76,6 +82,7 @@ export function useAIConsultation(endpoint: string) {
     messages,
     userInput,
     loading,
+    errorMessage,
     textareaRef,
     consultationId,
     handlePromptSelect,
@@ -102,6 +109,7 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
   const startingInterview = ref(false)
   const evaluating = ref(false)
   const interviewId = ref<string | null>(null)
+  const errorMessage = ref<string | null>(null)
 
   const { authFetch } = useAuthFetch()
   
@@ -128,6 +136,7 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
 
   async function startInterview() {
     startingInterview.value = true
+    errorMessage.value = null
     try {
       const data = await authFetch<{ questions: string[]; interviewId: string | null }>(startEndpoint, {
         method: 'POST',
@@ -146,8 +155,15 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
       }
     } catch (err: any) {
       console.error('Failed to start interview:', err)
-      if (err.statusCode && err.statusCode >= 400 && err.statusCode !== 429) {
-        throw createError(err)
+      const statusCode = err?.statusCode || err?.status || 500
+      if (statusCode === 503) {
+        errorMessage.value = 'Layanan AI saat ini sedang sibuk. Mohon tunggu beberapa saat dan coba lagi.'
+      } else if (statusCode === 429) {
+        errorMessage.value = 'Mohon tunggu sebentar, sistem sedang sibuk. Silakan coba lagi.'
+      } else if (statusCode === 401) {
+        errorMessage.value = 'Sesi Anda telah berakhir. Silakan login kembali.'
+      } else {
+        errorMessage.value = 'Gagal memulai wawancara. Silakan coba lagi.'
       }
     } finally {
       startingInterview.value = false
@@ -157,6 +173,7 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
   async function submitInterview() {
     if (timerInterval) clearInterval(timerInterval)
     evaluating.value = true
+    errorMessage.value = null
     try {
       const data = await authFetch<EvaluationResult>(evaluateEndpoint, {
         method: 'POST',
@@ -173,8 +190,13 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
       }
     } catch (err: any) {
       console.error('Failed to evaluate:', err)
-      if (err.statusCode && err.statusCode >= 400 && err.statusCode !== 429) {
-        throw createError(err) 
+      const statusCode = err?.statusCode || err?.status || 500
+      if (statusCode === 503) {
+        errorMessage.value = 'Layanan AI saat ini sedang sibuk. Mohon tunggu beberapa saat dan coba lagi.'
+      } else if (statusCode === 429) {
+        errorMessage.value = 'Mohon tunggu sebentar, sistem sedang sibuk. Silakan coba lagi.'
+      } else {
+        errorMessage.value = 'Gagal mengevaluasi jawaban. Silakan coba lagi.'
       }
     } finally {
       evaluating.value = false
@@ -207,6 +229,7 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
     startingInterview,
     evaluating,
     interviewId,
+    errorMessage,
     allAnswered,
     startInterview,
     submitInterview,

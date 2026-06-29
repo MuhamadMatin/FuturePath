@@ -1,7 +1,7 @@
 import { requireUser } from '../../utils/auth'
-import { useSupabaseAdmin } from '../../utils/supabaseServer'
+import { getSupabaseClient } from '../../utils/supabaseServer'
 import { GEMINI_PROMPT_CONSULTANT } from '../../utils/prompts'
-import { fetchGemini } from '../../utils/geminiHelper'
+import { fetchGemini, isRetryableError, geminiErrorMessage } from '../../utils/geminiHelper'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -25,13 +25,13 @@ export default defineEventHandler(async (event) => {
   let activeConsultationId = (consultationId && isValidUUID(consultationId)) ? consultationId : null
 
   try {
-    const admin = useSupabaseAdmin()
+    const client = await getSupabaseClient(event)
 
     // Create new consultation if no valid ID provided
     if (!activeConsultationId) {
       let title = message.length > 60 ? message.substring(0, 60) + '...' : message
       
-      const { data: newConsult, error: createError_ } = await admin
+      const { data: newConsult, error: createError_ } = await client
         .from('career_consultations')
         .insert({
           user_id: userId,
@@ -49,7 +49,7 @@ export default defineEventHandler(async (event) => {
 
     // Save user message
     if (activeConsultationId) {
-      await admin.from('consultation_messages').insert({
+      await client.from('consultation_messages').insert({
         consultation_id: activeConsultationId,
         role: 'user',
         content: message,
@@ -121,8 +121,8 @@ export default defineEventHandler(async (event) => {
       .trim()
 
     if (activeConsultationId) {
-      const admin = useSupabaseAdmin()
-      await admin.from('consultation_messages').insert({
+      const client2 = await getSupabaseClient(event)
+      await client2.from('consultation_messages').insert({
         consultation_id: activeConsultationId,
         role: 'assistant',
         content: reply,
@@ -133,8 +133,9 @@ export default defineEventHandler(async (event) => {
     return { reply, consultationId: activeConsultationId }
   } catch (error: any) {
     console.error('Gemini API error:', error?.data || error)
-    if (error?.statusCode === 429) {
-      throw createError({ statusCode: 429, message: 'Mohon tunggu sebentar, sistem sedang sibuk. Coba lagi dalam beberapa detik.' })
+    const statusCode = error?.statusCode || error?.status || error?.data?.error?.code || 500
+    if (isRetryableError(error)) {
+      throw createError({ statusCode, message: geminiErrorMessage(error) })
     }
     throw createError({ statusCode: 500, message: 'Gagal terhubung ke AI Consultant.' })
   }

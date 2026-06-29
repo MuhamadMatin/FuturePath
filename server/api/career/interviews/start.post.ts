@@ -1,7 +1,7 @@
 import { requireUser } from '../../../utils/auth'
-import { useSupabaseAdmin } from '../../../utils/supabaseServer'
+import { getSupabaseClient } from '../../../utils/supabaseServer'
 import { GEMINI_PROMPT_INTERVIEW_START } from '../../../utils/prompts'
-import { fetchGemini, extractGeminiText, safeJsonParse, isRateLimitError, geminiErrorMessage } from '../../../utils/geminiHelper'
+import { fetchGemini, extractGeminiText, safeJsonParse, isRetryableError, geminiErrorMessage } from '../../../utils/geminiHelper'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -32,8 +32,8 @@ export default defineEventHandler(async (event) => {
   let interviewId: string | null = null
 
   try {
-    const admin = useSupabaseAdmin()
-    const { data: newInterview, error: createErr } = await admin
+    const client = await getSupabaseClient(event)
+    const { data: newInterview, error: createErr } = await client
       .from('interview_simulations')
       .insert({
         user_id: userId,
@@ -125,7 +125,7 @@ export default defineEventHandler(async (event) => {
 
     return { questions: validQuestions, interviewId }
   } catch (error: any) {
-    if (isRateLimitError(error)) {
+    if (isRetryableError(error)) {
       return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
     }
     if (error?.statusCode && error.statusCode !== 502) {

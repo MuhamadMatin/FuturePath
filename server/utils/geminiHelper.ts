@@ -49,14 +49,14 @@ export async function fetchGemini(
     } catch (err: any) {
       lastError = err
 
-      // Check if it's a 429 rate limit error
-      const status = err?.statusCode || err?.status || err?.data?.error?.code
-      if (status === 429 && attempt < maxRetries) {
-        console.warn(`[${logLabel}] Rate limit (429) hit. Will retry...`)
+      // Check if it's a retryable error (429 rate limit, 503 unavailable, 500 internal)
+      const status = getErrorStatus(err)
+      if ((status === 429 || status === 503 || status === 500) && attempt < maxRetries) {
+        console.warn(`[${logLabel}] Retryable error (${status}) hit. Will retry...`)
         continue
       }
 
-      // Not a 429 or no retries left — break and let caller handle
+      // Not retryable or no retries left — break and let caller handle
       break
     }
   }
@@ -208,19 +208,40 @@ export function safeJsonParse<T = any>(rawText: string, logLabel = 'Gemini'): T 
 }
 
 /**
+ * Extract HTTP status code from various error shapes.
+ */
+export function getErrorStatus(error: any): number | undefined {
+  return error?.statusCode || error?.status || error?.data?.error?.code
+}
+
+/**
  * Check if a caught error is a 429 rate limit error.
  */
 export function isRateLimitError(error: any): boolean {
-  const status = error?.statusCode || error?.status || error?.data?.error?.code
-  return status === 429
+  return getErrorStatus(error) === 429
+}
+
+/**
+ * Check if a caught error is a retryable server error (429, 503, 500).
+ */
+export function isRetryableError(error: any): boolean {
+  const status = getErrorStatus(error)
+  return status === 429 || status === 503 || status === 500
 }
 
 /**
  * Create a user-friendly error message for Gemini API failures.
  */
 export function geminiErrorMessage(error: any): string {
-  if (isRateLimitError(error)) {
+  const status = getErrorStatus(error)
+  if (status === 429) {
     return 'Layanan AI sedang sibuk (rate limit). Silakan coba lagi dalam beberapa detik.'
+  }
+  if (status === 503) {
+    return 'Layanan AI saat ini sedang sibuk. Mohon tunggu beberapa saat dan coba lagi.'
+  }
+  if (status === 500) {
+    return 'Server AI mengalami gangguan sementara. Silakan coba lagi.'
   }
   return 'Gagal mendapatkan respons dari AI. Silakan coba lagi.'
 }

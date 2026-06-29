@@ -1,7 +1,7 @@
 import { requireUser } from '../../../utils/auth'
-import { useSupabaseAdmin } from '../../../utils/supabaseServer'
+import { getSupabaseClient } from '../../../utils/supabaseServer'
 import { GEMINI_PROMPT_INTERVIEW_EVALUATE } from '../../../utils/prompts'
-import { fetchGemini, extractGeminiText, safeJsonParse, isRateLimitError, geminiErrorMessage } from '../../../utils/geminiHelper'
+import { fetchGemini, extractGeminiText, safeJsonParse, isRetryableError, geminiErrorMessage } from '../../../utils/geminiHelper'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -90,9 +90,9 @@ export default defineEventHandler(async (event) => {
 
     if (userId && interviewId) {
       try {
-        const admin = useSupabaseAdmin()
+        const client = await getSupabaseClient(event)
         
-        await admin
+        await client
           .from('interview_simulations')
           .update({
             score: evaluation.overallScore,
@@ -110,7 +110,7 @@ export default defineEventHandler(async (event) => {
         }))
 
         if (qaInserts.length > 0) {
-          await admin.from('interview_qa').insert(qaInserts)
+          await client.from('interview_qa').insert(qaInserts)
         }
       } catch (dbErr) {
         console.error('[Interview Evaluate] DB update error:', dbErr)
@@ -119,7 +119,7 @@ export default defineEventHandler(async (event) => {
 
     return evaluation
   } catch (error: any) {
-    if (isRateLimitError(error)) {
+    if (isRetryableError(error)) {
       return buildFallbackEvaluation()
     }
     if (error?.statusCode && error.statusCode !== 502) {

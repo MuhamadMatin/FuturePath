@@ -93,6 +93,4 @@ const stats = [
 ]
 const tips = [ 'Saat wawancara, ceritakan pengalaman proyek nyata yang pernah kamu kerjakan, bukan hanya teori.', 'Latih cara memperkenalkan diri dalam 30 detik. Ini sering ditanyakan di awal wawancara!', 'Cari tahu tentang perusahaan sebelum wawancara. Pewawancara akan terkesan dengan persiapanmu.', 'Jangan takut bertanya balik kepada pewawancara. Ini menunjukkan minat dan keaktifanmu.', 'Persiapkan portfolio atau contoh karya untuk ditunjukkan saat wawancara teknis.' ]
 const dailyTip = tips[new Date().getDate() % tips.length]
-console.log(userName);
-
 </script>
