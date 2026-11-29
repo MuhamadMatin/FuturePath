@@ -12,6 +12,11 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: false })
+useSeoMeta({
+  title: 'Konfirmasi Akun - FuturePath',
+  description: 'Mengonfirmasi akun FuturePath kamu. Tunggu sebentar, kamu akan diarahkan ke dashboard.',
+  robots: 'noindex, nofollow',
+})
 const user = useSupabaseUser()
 watch(user, (val) => { if (val) navigateTo('/dashboard') }, { immediate: true })
 </script>

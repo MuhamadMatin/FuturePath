@@ -1,96 +1,562 @@
-<template>
-  <div class="space-y-8 animate-fade-in">
-    <div>
-      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-1">{{ greeting }} 👋</h1>
-      <p class="text-slate-500 dark:text-slate-400">Apa yang ingin kamu pelajari hari ini?</p>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <UiGlassCard v-for="stat in stats" :key="stat.label" class="p-5">
-        <div class="flex items-center gap-3">
-          <div :class="['w-10 h-10 rounded-xl flex items-center justify-center', stat.bg]">
-            <component :is="stat.icon" :class="['w-5 h-5', stat.iconColor]" />
-          </div>
-          <div>
-            <p class="text-2xl font-bold text-slate-900 dark:text-white">{{ stat.value }}</p>
-            <p class="text-xs text-slate-400 dark:text-slate-500">{{ stat.label }}</p>
-          </div>
-        </div>
-      </UiGlassCard>
-    </div>
-
-    <div>
-      <h2 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">Mulai Cepat</h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <NuxtLink to="/dashboard/consultation" class="block group cursor-pointer">
-          <UiGlassCard class="p-6 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:border-sky-200 dark:hover:border-sky-800">
-            <div class="flex items-start gap-4">
-              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-sky-500/20 group-hover:scale-110 transition-transform duration-300">
-                <svg class="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" /></svg>
-              </div>
-              <div class="flex-1">
-                <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-1 group-hover:text-sky-700 dark:group-hover:text-sky-400 transition-colors">Konsultasi Karir AI</h3>
-                <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Tanyakan apapun tentang pilihan karir, jurusan kuliah, atau langkah yang perlu diambil setelah lulus.</p>
-                <span class="inline-flex items-center gap-1 mt-3 text-xs font-semibold text-sky-600 dark:text-sky-400">
-                  Mulai Konsultasi
-                  <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
-                </span>
-              </div>
-            </div>
-          </UiGlassCard>
-        </NuxtLink>
-
-        <NuxtLink to="/dashboard/interview" class="block group cursor-pointer">
-          <UiGlassCard class="p-6 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:border-sky-200 dark:hover:border-sky-800">
-            <div class="flex items-start gap-4">
-              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-sky-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-blue-500/20 group-hover:scale-110 transition-transform duration-300">
-                <svg class="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
-              </div>
-              <div class="flex-1">
-                <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-1 group-hover:text-sky-700 dark:group-hover:text-sky-400 transition-colors">Simulasi Wawancara</h3>
-                <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Latih kemampuan wawancara dengan pertanyaan realistis dan dapatkan evaluasi langsung dari AI.</p>
-                <span class="inline-flex items-center gap-1 mt-3 text-xs font-semibold text-sky-600 dark:text-sky-400">
-                  Mulai Latihan
-                  <svg class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
-                </span>
-              </div>
-            </div>
-          </UiGlassCard>
-        </NuxtLink>
-      </div>
-    </div>
-
-    <UiGlassCard class="p-6 border-l-4 border-sky-500">
-      <div class="flex items-start gap-3">
-        <svg class="w-5 h-5 text-sky-500 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" /></svg>
-        <div>
-          <h4 class="text-sm font-semibold text-slate-900 dark:text-white mb-1">💡 Tips Hari Ini</h4>
-          <p class="text-sm text-slate-500 dark:text-slate-400">{{ dailyTip }}</p>
-        </div>
-      </div>
-    </UiGlassCard>
-  </div>
-</template>
-
 <script setup lang="ts">
-definePageMeta({ layout: 'dashboard', middleware: ['auth'] })
+interface QuickActionItem {
+  index: string;
+  to: string;
+  tag: string;
+  title: string;
+  description: string;
+  cta: string;
+  icon: string;
+  primary?: boolean;
+}
+
+definePageMeta({ layout: "dashboard", middleware: ["auth"] });
+
 useSeoMeta({
-  title: 'Dashboard - Pantau Perkembangan Karirmu | FuturePath',
-  description: 'Lihat ringkasan aktivitas, hasil konsultasi, dan perkembangan simulasi wawancara kerjamu di dashboard FuturePath.',
-})
-const { fetchProfile } = useProfile()
-const { userName } = useGetUsername()
+  title: "Dashboard - Pantau Perkembangan Karirmu | FuturePath",
+  description:
+    "Lihat ringkasan aktivitas, hasil konsultasi karir AI, dan perkembangan simulasi wawancara kerjamu di dashboard FuturePath. Pantau progressmu setiap hari.",
+  ogTitle: "Dashboard FuturePath - Pantau Perkembangan Karirmu",
+  ogDescription:
+    "Cek ringkasan konsultasi, skor simulasi interview, dan tips karir harian di dashboard pribadimu.",
+  ogUrl: "/dashboard",
+  robots: "noindex, nofollow",
+});
+
+const { userName } = useGetUsername();
+const { educations, skills, fetchProfile } = useProfile();
+const {
+  totalConsultations,
+  totalInterviews,
+  latestScore,
+  recentActivity,
+  careerProgress,
+  educationProgress,
+  loading: statsLoading,
+  fetchStats,
+} = useStats();
 
 onMounted(() => {
-  fetchProfile()
-})
+  fetchStats();
+  if (educations.value.length === 0 && skills.value.length === 0) {
+    fetchProfile();
+  }
+});
 
-const greeting = computed(() => { const hour = new Date().getHours(); if (hour < 12) return `Selamat Pagi, ${userName.value}`; if (hour < 17) return `Selamat Siang, ${userName.value}`; return `Selamat Malam, ${userName.value}` })
-const stats = [
-  { value: '0', label: 'Sesi Konsultasi', bg: 'bg-sky-50 dark:bg-sky-950/30', iconColor: 'text-sky-600 dark:text-sky-400', icon: defineComponent({ template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 011.037-.443 48.282 48.282 0 005.68-.494c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" /></svg>` }) },
-  { value: '0', label: 'Wawancara Selesai', bg: 'bg-sky-50 dark:bg-sky-950/30', iconColor: 'text-sky-600 dark:text-sky-400', icon: defineComponent({ template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>` }) },
-  { value: '-', label: 'Skor Terakhir', bg: 'bg-emerald-50 dark:bg-emerald-950/30', iconColor: 'text-emerald-600 dark:text-emerald-400', icon: defineComponent({ template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.562.562 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.562.562 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" /></svg>` }) },
-]
-const tips = [ 'Saat wawancara, ceritakan pengalaman proyek nyata yang pernah kamu kerjakan, bukan hanya teori.', 'Latih cara memperkenalkan diri dalam 30 detik. Ini sering ditanyakan di awal wawancara!', 'Cari tahu tentang perusahaan sebelum wawancara. Pewawancara akan terkesan dengan persiapanmu.', 'Jangan takut bertanya balik kepada pewawancara. Ini menunjukkan minat dan keaktifanmu.', 'Persiapkan portfolio atau contoh karya untuk ditunjukkan saat wawancara teknis.' ]
-const dailyTip = tips[new Date().getDate() % tips.length]
+const greeting = computed(() => {
+  const hour = new Date().getHours();
+  if (hour < 12) return `Selamat Pagi, ${userName.value}`;
+  if (hour < 17) return `Selamat Siang, ${userName.value}`;
+  return `Selamat Malam, ${userName.value}`;
+});
+
+const studentContextBadge = computed(() => {
+  const latestEdu = educations.value[0];
+  if (latestEdu?.major && latestEdu?.institution?.name) {
+    return `${latestEdu.major} • ${latestEdu.institution.name}`;
+  }
+  if (latestEdu?.major) {
+    return `SISWA • ${latestEdu.major}`;
+  }
+  return "SISWA AKTIF";
+});
+
+const latestScoreBadge = computed(() => {
+  if (latestScore.value === null) return null;
+  if (latestScore.value >= 80) {
+    return {
+      label: "BAIK",
+      classes: "bg-emerald-50 text-emerald-900 border-neutral-900",
+    };
+  }
+  if (latestScore.value >= 60) {
+    return {
+      label: "CUKUP",
+      classes: "bg-amber-50 text-amber-900 border-neutral-900",
+    };
+  }
+  return {
+    label: "LATIHAN",
+    classes: "bg-rose-50 text-rose-900 border-neutral-900",
+  };
+});
+
+const careerSegments = computed(() =>
+  Math.round(Math.min(100, Math.max(0, careerProgress.value)) / 10),
+);
+const educationSegments = computed(() =>
+  Math.round(Math.min(100, Math.max(0, educationProgress.value)) / 10),
+);
+
+const isProfileIncomplete = computed(
+  () => skills.value.length === 0 || educations.value.length === 0,
+);
+
+const quickActions: QuickActionItem[] = [
+  {
+    index: "MODUL 01 • KARIR",
+    to: "/career/consultant",
+    tag: "AI + BK",
+    title: "Konsultasi Karir AI",
+    description:
+      "Diskusikan arah karir setelah lulus, prospek kerja sesuai jurusan, serta strategi menyusun CV dan portofolio.",
+    cta: "Mulai Konsultasi Karir",
+    icon: "lucide:briefcase",
+    primary: true,
+  },
+  {
+    index: "MODUL 02 • PENDIDIKAN",
+    to: "/education/consultant",
+    tag: "STUDI LANJUT",
+    title: "Konsultasi Pendidikan",
+    description:
+      "Bandingkan opsi kuliah D3/D4/S1, kursus vokasi, jalur SNBP/SNBT, atau langsung bekerja secara objektif.",
+    cta: "Mulai Diskusi Studi",
+    icon: "lucide:graduation-cap",
+  },
+  {
+    index: "MODUL 03 • WAWANCARA",
+    to: "/career/interview",
+    tag: "METODE STAR",
+    title: "Simulasi Wawancara Kerja",
+    description:
+      "Latihan menjawab pertanyaan HRD dan teknis sesuai posisi target lengkap dengan skor dan evaluasi AI.",
+    cta: "Mulai Wawancara Kerja",
+    icon: "lucide:mic",
+  },
+  {
+    index: "MODUL 04 • BEASISWA",
+    to: "/education/interview",
+    tag: "SELEKSI",
+    title: "Wawancara Beasiswa",
+    description:
+      "Persiapkan seleksi beasiswa KIP-Kuliah, Djarum, dan beasiswa lainnya dengan pertanyaan motivasi terarah.",
+    cta: "Mulai Latihan Beasiswa",
+    icon: "lucide:award",
+  },
+];
+
+const tips = [
+  "Saat wawancara, ceritakan pengalaman proyek nyata yang pernah kamu kerjakan dengan struktur STAR, bukan hanya teori.",
+  "Lengkapi daftar keahlian (hard skill & soft skill) di halaman Profil Saya agar rekomendasi AI lebih akurat.",
+  "Latih perkenalan diri yang ringkas dalam 30 detik yang menonjolkan jurusan, proyek, dan target karirmu.",
+  "Catat hasil konsultasi AI dan diskusikan keputusan akhir pemilihan jurusan atau kerja bersama Guru BK di sekolah.",
+  "Siapkan portofolio atau contoh karya terbaikmu sebelum mengikuti seleksi magang maupun beasiswa.",
+];
+
+const dailyTip = computed(() => tips[new Date().getDate() % tips.length]);
+
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatTwoDigits(value: number): string {
+  return String(value).padStart(2, "0");
+}
 </script>
+
+<template>
+  <div class="space-y-6 md:space-y-8">
+    <!-- Greeting Header -->
+    <section class="flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1
+          class="text-2xl md:text-3xl font-medium tracking-tight text-neutral-900 leading-snug"
+        >
+          {{ greeting }}
+        </h1>
+        <span
+          class="inline-flex items-center px-2.5 py-1 bg-subtle text-neutral-900 border border-neutral-900 rounded-sm font-mono text-xs uppercase tracking-wider"
+        >
+          [{{ studentContextBadge }}]
+        </span>
+      </div>
+      <p
+        class="text-sm md:text-base font-light text-neutral-600 max-w-2xl leading-relaxed"
+      >
+        Pantau progres persiapan karir, lanjutkan sesi konsultasi, dan latih
+        kemampuan wawancaramu bersama pendampingan Guru BK.
+      </p>
+    </section>
+
+    <!-- Horizontal Metric Strip -->
+    <section
+      aria-label="Ringkasan statistik siswa"
+      class="grid grid-cols-1 md:grid-cols-3 bg-white border border-neutral-900 rounded-md divide-y md:divide-y-0 md:divide-x divide-neutral-900"
+    >
+      <!-- Metric 1 -->
+      <div
+        class="p-4 md:p-5 flex items-center justify-between md:flex-col md:items-stretch md:justify-between gap-2"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span
+            class="font-mono text-xs uppercase tracking-wider text-neutral-500"
+          >
+            Sesi Konsultasi
+          </span>
+          <Icon
+            name="lucide:message-square"
+            class="w-4 h-4 text-neutral-500 hidden md:block"
+          />
+        </div>
+        <div class="md:mt-2">
+          <div
+            v-if="statsLoading"
+            class="h-8 w-12 bg-subtle rounded-sm animate-pulse"
+          />
+          <p
+            v-else
+            class="font-mono text-2xl md:text-3xl font-medium text-neutral-900"
+          >
+            {{ formatTwoDigits(totalConsultations) }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Metric 2 -->
+      <div
+        class="p-4 md:p-5 flex items-center justify-between md:flex-col md:items-stretch md:justify-between gap-2"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span
+            class="font-mono text-xs uppercase tracking-wider text-neutral-500"
+          >
+            Wawancara Selesai
+          </span>
+          <Icon
+            name="lucide:mic"
+            class="w-4 h-4 text-neutral-500 hidden md:block"
+          />
+        </div>
+        <div class="md:mt-2">
+          <div
+            v-if="statsLoading"
+            class="h-8 w-12 bg-subtle rounded-sm animate-pulse"
+          />
+          <p
+            v-else
+            class="font-mono text-2xl md:text-3xl font-medium text-neutral-900"
+          >
+            {{ formatTwoDigits(totalInterviews) }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Metric 3 -->
+      <div
+        class="p-4 md:p-5 flex items-center justify-between md:flex-col md:items-stretch md:justify-between gap-2"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span
+            class="font-mono text-xs uppercase tracking-wider text-neutral-500"
+          >
+            Skor Terakhir
+          </span>
+          <span
+            v-if="latestScoreBadge"
+            :class="[
+              'hidden md:inline-flex px-2 py-0.5 border rounded-sm font-mono text-xs font-medium uppercase',
+              latestScoreBadge.classes,
+            ]"
+          >
+            {{ latestScoreBadge.label }}
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2 md:mt-2">
+          <div
+            v-if="statsLoading"
+            class="h-8 w-16 bg-subtle rounded-sm animate-pulse"
+          />
+          <template v-else>
+            <p
+              class="font-mono text-2xl md:text-3xl font-medium text-neutral-900"
+            >
+              {{ latestScore !== null ? latestScore : "--" }}
+              <span
+                v-if="latestScore !== null"
+                class="text-sm font-normal text-neutral-500"
+                >/ 100</span
+              >
+            </p>
+            <span
+              v-if="latestScoreBadge"
+              :class="[
+                'md:hidden inline-flex px-2 py-0.5 border rounded-sm font-mono text-xs font-medium uppercase',
+                latestScoreBadge.classes,
+              ]"
+            >
+              {{ latestScoreBadge.label }}
+            </span>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <!-- Progress Latihan Modular Strip -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+      <div
+        class="p-4 md:p-5 bg-white border border-neutral-900 rounded-md space-y-3"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span
+            class="font-mono text-xs uppercase tracking-wider text-neutral-900 font-medium"
+          >
+            Progress Simulasi Karir
+          </span>
+          <span class="font-mono text-xs font-medium text-sky-700">
+            {{ careerProgress }}%
+          </span>
+        </div>
+        <div class="flex gap-1 w-full">
+          <div
+            v-for="seg in 10"
+            :key="seg"
+            :class="[
+              'flex-1 h-2.5 rounded-sm border border-neutral-900',
+              seg <= careerSegments ? 'bg-sky-600' : 'bg-subtle',
+            ]"
+          />
+        </div>
+        <p class="text-xs font-light text-neutral-600">
+          {{
+            careerProgress >= 100
+              ? "Target 10 sesi latihan karir tercapai."
+              : "Terus latih jawaban wawancara kerjamu agar semakin siap."
+          }}
+        </p>
+      </div>
+
+      <div
+        class="p-4 md:p-5 bg-white border border-neutral-900 rounded-md space-y-3"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span
+            class="font-mono text-xs uppercase tracking-wider text-neutral-900 font-medium"
+          >
+            Progress Simulasi Beasiswa
+          </span>
+          <span class="font-mono text-xs font-medium text-sky-700">
+            {{ educationProgress }}%
+          </span>
+        </div>
+        <div class="flex gap-1 w-full">
+          <div
+            v-for="seg in 10"
+            :key="seg"
+            :class="[
+              'flex-1 h-2.5 rounded-sm border border-neutral-900',
+              seg <= educationSegments ? 'bg-sky-600' : 'bg-subtle',
+            ]"
+          />
+        </div>
+        <p class="text-xs font-light text-neutral-600">
+          {{
+            educationProgress >= 100
+              ? "Target 10 sesi latihan beasiswa tercapai."
+              : "Latih narasi motivasi dan rencana studimu secara rutin."
+          }}
+        </p>
+      </div>
+    </section>
+
+    <!-- Section MULAI CEPAT -->
+    <section>
+      <div
+        class="flex items-center justify-between border-b border-neutral-900 pb-2 mb-4"
+      >
+        <span
+          class="font-mono text-xs font-medium uppercase tracking-wider text-neutral-900"
+        >
+          Mulai Cepat
+        </span>
+        <span class="font-mono text-xs text-neutral-500 uppercase">
+          4 Layanan Siswa
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+        <article
+          v-for="action in quickActions"
+          :key="action.to"
+          class="bg-white border border-neutral-900 rounded-md p-4 md:p-5 flex flex-col justify-between gap-5 hover:shadow-brutal transition-shadow duration-150"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span
+                :class="[
+                  'inline-flex items-center px-2 py-0.5 border border-neutral-900 rounded-sm font-mono text-xs font-medium uppercase',
+                  action.primary
+                    ? 'bg-sky-100 text-sky-700'
+                    : 'bg-subtle text-neutral-700',
+                ]"
+              >
+                {{ action.index }}
+              </span>
+              <Icon
+                :name="action.icon"
+                class="w-5 h-5 text-neutral-900 shrink-0"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <h2 class="text-base md:text-lg font-medium text-neutral-900">
+                {{ action.title }}
+              </h2>
+              <p class="text-sm font-light text-neutral-600 leading-relaxed">
+                {{ action.description }}
+              </p>
+            </div>
+          </div>
+
+          <div
+            class="pt-3 border-t border-neutral-300 flex items-center justify-between gap-3"
+          >
+            <span class="font-mono text-xs text-neutral-500 uppercase">
+              {{ action.tag }}
+            </span>
+
+            <NuxtLink
+              :to="action.to"
+              :class="[
+                'inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 text-sm border border-neutral-900 rounded-md transition-all duration-100',
+                action.primary
+                  ? 'bg-sky-600 text-white font-medium shadow-brutal hover:bg-sky-700 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none'
+                  : 'bg-white text-neutral-900 font-normal hover:bg-neutral-100 active:translate-x-0.5 active:translate-y-0.5',
+              ]"
+            >
+              <span>{{ action.cta }}</span>
+              <Icon name="lucide:arrow-right" class="w-4 h-4" />
+            </NuxtLink>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section AKTIVITAS TERBARU -->
+    <section v-if="recentActivity.length > 0">
+      <div
+        class="flex items-center justify-between border-b border-neutral-900 pb-2 mb-4"
+      >
+        <span
+          class="font-mono text-xs font-medium uppercase tracking-wider text-neutral-900"
+        >
+          Aktivitas Terbaru
+        </span>
+        <NuxtLink
+          to="/career/consultant/history"
+          class="font-mono text-xs text-sky-700 hover:underline uppercase"
+        >
+          Lihat Semua →
+        </NuxtLink>
+      </div>
+
+      <div
+        class="bg-white border border-neutral-900 rounded-md divide-y divide-neutral-300"
+      >
+        <div
+          v-for="(activity, index) in recentActivity"
+          :key="index"
+          class="p-4 flex items-center justify-between gap-3"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              :class="[
+                'w-9 h-9 rounded-sm border border-neutral-900 flex items-center justify-center shrink-0',
+                activity.type === 'consultation'
+                  ? 'bg-sky-100 text-sky-700'
+                  : 'bg-subtle text-neutral-900',
+              ]"
+            >
+              <Icon
+                :name="
+                  activity.type === 'consultation'
+                    ? 'lucide:message-square'
+                    : 'lucide:mic'
+                "
+                class="w-4 h-4"
+              />
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-neutral-900 truncate">
+                {{ activity.title }}
+              </p>
+              <p class="font-mono text-xs text-neutral-500">
+                {{ formatDate(activity.date) }}
+              </p>
+            </div>
+          </div>
+
+          <span
+            v-if="activity.score != null"
+            :class="[
+              'shrink-0 px-2.5 py-1 rounded-sm border border-neutral-900 font-mono text-xs font-medium',
+              activity.score >= 80
+                ? 'bg-emerald-50 text-emerald-900'
+                : activity.score >= 60
+                  ? 'bg-amber-50 text-amber-900'
+                  : 'bg-rose-50 text-rose-900',
+            ]"
+          >
+            {{ activity.score }} / 100
+          </span>
+          <span
+            v-else
+            class="shrink-0 px-2.5 py-1 rounded-sm border border-neutral-900 bg-subtle text-neutral-900 font-mono text-xs uppercase"
+          >
+            CHAT AI
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section TIPS HARI INI -->
+    <section>
+      <div
+        class="flex items-center justify-between border-b border-neutral-900 pb-2 mb-4"
+      >
+        <span
+          class="font-mono text-xs font-medium uppercase tracking-wider text-neutral-900"
+        >
+          {{ recentActivity.length > 0 ? "Tips Hari Ini" : "Tips Hari Ini" }}
+        </span>
+        <span class="font-mono text-xs text-neutral-500 uppercase">
+          Panduan Harian
+        </span>
+      </div>
+
+      <div
+        class="bg-white border border-neutral-900 rounded-md p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+      >
+        <div class="flex items-start gap-3 max-w-3xl">
+          <div
+            class="w-9 h-9 rounded-sm bg-subtle border border-neutral-900 flex items-center justify-center shrink-0"
+          >
+            <Icon name="lucide:lightbulb" class="w-4 h-4 text-neutral-900" />
+          </div>
+          <div class="space-y-1">
+            <span
+              class="font-mono text-xs font-medium uppercase text-neutral-500"
+            >
+              [TIPS HARIAN]
+            </span>
+            <p class="text-sm font-normal text-neutral-900 leading-relaxed">
+              {{ dailyTip }}
+            </p>
+          </div>
+        </div>
+
+        <NuxtLink
+          to="/dashboard/profile"
+          class="inline-flex items-center gap-1.5 min-h-11 px-3 font-mono text-xs font-medium text-sky-700 hover:underline uppercase shrink-0"
+        >
+          <span>Perbarui Profil</span>
+          <Icon name="lucide:arrow-right" class="w-3.5 h-3.5" />
+        </NuxtLink>
+      </div>
+    </section>
+  </div>
+</template>

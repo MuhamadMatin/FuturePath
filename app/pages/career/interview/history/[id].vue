@@ -1,123 +1,265 @@
+<script setup lang="ts">
+interface InterviewMessageRecord {
+  id: string;
+  role: string;
+  content: string;
+  created_at: string;
+}
+
+interface FeedbackDetailItem {
+  question: string;
+  score: number;
+  comment: string;
+}
+
+interface ParsedAiFeedback {
+  summary?: string;
+  feedback?: FeedbackDetailItem[];
+}
+
+interface InterviewDetailRecord {
+  id: string;
+  target_role: string;
+  difficulty: string;
+  final_score: number | null;
+  ai_feedback: ParsedAiFeedback | string | null;
+  created_at: string;
+  messages: InterviewMessageRecord[];
+}
+
+definePageMeta({ layout: "dashboard", middleware: ["auth"] });
+
+useSeoMeta({
+  title: "Detail Hasil Wawancara Kerja - Evaluasi & Masukan AI | FuturePath",
+  description:
+    "Lihat rincian evaluasi, skor per pertanyaan, dan masukan dari AI untuk latihan wawancara kerjamu di FuturePath.",
+  ogTitle: "Detail Hasil Wawancara Kerja - FuturePath",
+  ogDescription: "Evaluasi lengkap dan masukan AI untuk performa wawancaramu.",
+  robots: "noindex, nofollow",
+});
+
+const route = useRoute();
+const loading = ref(true);
+const simulation = ref<InterviewDetailRecord | null>(null);
+const { authFetch } = useAuthFetch();
+const { userName } = useGetUsername();
+
+const feedback = computed<ParsedAiFeedback | null>(() => {
+  const raw = simulation.value?.ai_feedback;
+  if (!raw) return null;
+  if (typeof raw === "string") {
+    try {
+      return JSON.parse(raw) as ParsedAiFeedback;
+    } catch {
+      return null;
+    }
+  }
+  return raw;
+});
+
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function formatDifficulty(d: string): string {
+  const map: Record<string, string> = {
+    easy: "Mudah",
+    medium: "Sedang",
+    hard: "Sulit",
+  };
+  return map[d] || d;
+}
+
+function getUserAnswer(questionIndex: number): string {
+  const messages = simulation.value?.messages || [];
+  const userMessages = messages.filter((m) => m.role === "user");
+  return userMessages[questionIndex]?.content || "";
+}
+
+function getScoreBadgeClasses(score: number): string {
+  if (score >= 80) return "bg-emerald-50 text-emerald-900 border-neutral-900";
+  if (score >= 60) return "bg-amber-50 text-amber-900 border-neutral-900";
+  return "bg-rose-50 text-rose-900 border-neutral-900";
+}
+
+onMounted(async () => {
+  try {
+    const data = await authFetch<InterviewDetailRecord>(
+      `/api/history/interviews/${route.params.id}`,
+    );
+    simulation.value = data;
+  } catch (err: unknown) {
+    console.error("Failed to fetch interview:", err);
+  } finally {
+    loading.value = false;
+  }
+});
+</script>
+
 <template>
-  <div class="max-w-3xl mx-auto space-y-6 animate-fade-in">
-    <!-- Header -->
-    <div class="flex items-center gap-3">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <!-- Top Header -->
+    <header class="flex items-center gap-3 border-b border-neutral-900 pb-3">
       <NuxtLink
         to="/career/interview/history"
-        class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-dark-hover transition-colors"
+        aria-label="Kembali ke riwayat wawancara kerja"
+        class="inline-flex items-center justify-center min-h-11 min-w-11 bg-white border border-neutral-900 rounded-md text-neutral-900 hover:bg-subtle transition-colors shrink-0"
       >
-        <svg class="w-5 h-5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
+        <Icon name="lucide:arrow-left" class="w-4 h-4" />
       </NuxtLink>
+
       <div class="flex-1 min-w-0">
-        <h1 class="text-xl font-bold text-slate-900 dark:text-white truncate">{{ simulation?.target_role || 'Detail Wawancara' }}</h1>
-        <p v-if="simulation" class="text-xs text-slate-400 dark:text-slate-500">{{ formatDate(simulation.created_at) }} · {{ formatDifficulty(simulation.difficulty) }}</p>
+        <h1 class="text-lg md:text-xl font-medium text-neutral-900 truncate">
+          {{ simulation?.target_role || "Detail Wawancara Kerja" }}
+        </h1>
+        <p
+          v-if="simulation"
+          class="font-mono text-xs text-neutral-500 uppercase"
+        >
+          {{ formatDate(simulation.created_at) }} •
+          {{ formatDifficulty(simulation.difficulty) }}
+        </p>
       </div>
-    </div>
+    </header>
 
     <!-- Loading -->
-    <div v-if="loading" class="space-y-4">
-      <UiGlassCard class="p-8"><div class="w-32 h-32 rounded-full bg-slate-200 dark:bg-dark-hover mx-auto animate-pulse" /></UiGlassCard>
-      <UiGlassCard class="p-6"><div class="h-24 bg-slate-200 dark:bg-dark-hover rounded animate-pulse" /></UiGlassCard>
-    </div>
+    <SimulationSkeleton v-if="loading" :question-count="3" />
 
     <template v-else-if="simulation">
-      <!-- Score Card -->
-      <ScoreCard v-if="simulation.final_score != null" :score="simulation.final_score" title="Skor Keseluruhan" />
+      <!-- Score Summary Strip -->
+      <ScoreCard
+        v-if="simulation.final_score != null"
+        :score="simulation.final_score"
+        title="Skor Keseluruhan"
+      />
 
-      <!-- Summary -->
-      <UiGlassCard v-if="feedback?.summary" class="p-6">
-        <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-          <svg class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" /></svg>
-          Ringkasan Evaluasi {{ userName }}
-        </h3>
-        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{{ feedback.summary }}</p>
-      </UiGlassCard>
+      <!-- Summary Card -->
+      <section
+        v-if="feedback?.summary"
+        class="bg-white border border-neutral-900 rounded-md p-5 space-y-2.5"
+      >
+        <div
+          class="flex items-center justify-between border-b border-neutral-300 pb-2"
+        >
+          <span
+            class="font-mono text-xs font-medium uppercase tracking-wider text-neutral-900"
+          >
+            Ringkasan Evaluasi {{ userName }}
+          </span>
+          <Icon name="lucide:file-text" class="w-4 h-4 text-neutral-600" />
+        </div>
+        <p
+          class="text-sm md:text-base font-light text-neutral-800 leading-relaxed whitespace-pre-wrap"
+        >
+          {{ feedback.summary }}
+        </p>
+      </section>
 
-      <!-- Detailed Feedback -->
-      <div v-if="feedback?.feedback?.length" class="space-y-4">
-        <h3 class="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-          <svg class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 011.037-.443 48.282 48.282 0 005.68-.494c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" /></svg>
-          Detail per Pertanyaan
-        </h3>
-        <UiGlassCard v-for="(fb, i) in feedback.feedback" :key="i" class="p-5">
-          <div class="flex items-start justify-between gap-4 mb-3">
-            <h4 class="text-sm font-semibold text-slate-800 dark:text-slate-200"><span class="text-sky-600 dark:text-sky-400">Q{{ i + 1 }}.</span> {{ fb.question }}</h4>
-            <span :class="['text-xs font-bold px-2.5 py-1 rounded-full flex-shrink-0', fb.score >= 80 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' : fb.score >= 60 ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400' : 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400']">{{ fb.score }}/100</span>
+      <!-- Detailed Question Feedback -->
+      <section v-if="feedback?.feedback?.length" class="space-y-4">
+        <div
+          class="flex items-center justify-between border-b border-neutral-900 pb-2"
+        >
+          <span
+            class="font-mono text-xs font-medium uppercase tracking-wider text-neutral-900"
+          >
+            Detail per Pertanyaan
+          </span>
+          <span class="font-mono text-xs text-neutral-500">
+            {{ feedback.feedback.length }} SOAL
+          </span>
+        </div>
+
+        <article
+          v-for="(fb, index) in feedback.feedback"
+          :key="index"
+          class="bg-white border border-neutral-900 rounded-md p-4 md:p-5 space-y-3"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <h3
+              class="text-sm md:text-base font-medium text-neutral-900 leading-snug"
+            >
+              <span class="font-mono text-sky-700 mr-1.5"
+                >Q{{ String(index + 1).padStart(2, "0") }}.</span
+              >
+              {{ fb.question }}
+            </h3>
+            <span
+              :class="[
+                'shrink-0 px-2.5 py-0.5 border rounded-sm font-mono text-xs font-medium',
+                getScoreBadgeClasses(fb.score),
+              ]"
+            >
+              {{ fb.score }} / 100
+            </span>
           </div>
-          <!-- User answer from messages -->
-          <p v-if="getUserAnswer(i)" class="text-xs text-slate-400 dark:text-slate-500 mb-2 italic">"{{ getUserAnswer(i) }}"</p>
-          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ fb.comment }}</p>
-        </UiGlassCard>
+
+          <div
+            v-if="getUserAnswer(index)"
+            class="p-3 bg-subtle border border-neutral-300 rounded-sm"
+          >
+            <span
+              class="block font-mono text-xs text-neutral-500 uppercase mb-1"
+              >Jawabanmu</span
+            >
+            <p
+              class="text-xs md:text-sm font-normal text-neutral-700 leading-relaxed"
+            >
+              “{{ getUserAnswer(index) }}”
+            </p>
+          </div>
+
+          <p class="text-sm font-light text-neutral-900 leading-relaxed">
+            {{ fb.comment }}
+          </p>
+        </article>
+      </section>
+
+      <div
+        v-else
+        class="bg-white border border-neutral-900 rounded-md p-6 text-center text-sm font-light text-neutral-600"
+      >
+        Rincian evaluasi per pertanyaan belum tersedia untuk sesi ini.
       </div>
 
-      <!-- Back Button -->
-      <div class="text-center pt-4">
-        <UiBaseButton variant="secondary" to="/career/interview/history">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
-          Kembali ke Daftar
-        </UiBaseButton>
+      <!-- Footer -->
+      <div class="flex items-center justify-between pt-2">
+        <NuxtLink
+          to="/career/interview/history"
+          class="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 bg-white text-neutral-900 text-sm border border-neutral-900 rounded-md hover:bg-subtle transition-colors"
+        >
+          <Icon name="lucide:arrow-left" class="w-4 h-4" />
+          <span>Kembali ke Daftar</span>
+        </NuxtLink>
+
+        <NuxtLink
+          to="/career/interview"
+          class="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 bg-sky-600 text-white text-sm font-medium border border-neutral-900 rounded-md shadow-brutal hover:bg-sky-700 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100"
+        >
+          <span>Latihan Lagi</span>
+          <Icon name="lucide:arrow-right" class="w-4 h-4" />
+        </NuxtLink>
       </div>
     </template>
 
     <!-- Not Found -->
     <UiEmptyState
       v-else
-      title="Tidak Ditemukan"
-      description="Simulasi wawancara yang kamu cari tidak ditemukan."
+      title="Data Wawancara Tidak Ditemukan"
+      description="Simulasi wawancara kerja yang kamu cari tidak tersedia atau telah dihapus."
     >
       <template #action>
-        <UiBaseButton to="/dashboard/history/interviews">Kembali ke Daftar</UiBaseButton>
+        <NuxtLink
+          to="/career/interview/history"
+          class="inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 bg-sky-600 text-white text-sm font-medium border border-neutral-900 rounded-md shadow-brutal hover:bg-sky-700 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100"
+        >
+          <span>Kembali ke Daftar</span>
+        </NuxtLink>
       </template>
     </UiEmptyState>
   </div>
 </template>
-
-<script setup lang="ts">
-definePageMeta({ layout: 'dashboard', middleware: ['auth'] })
-useSeoMeta({
-  title: 'Detail Hasil Wawancara - FuturePath',
-  description: 'Rincian evaluasi dan masukan dari latihan wawancara kerjamu.',
-})
-
-const route = useRoute()
-const loading = ref(true)
-const simulation = ref<any>(null)
-const { authFetch } = useAuthFetch()
-const { fetchProfile } = useProfile()
-const { userName } = useGetUsername()
-
-const feedback = computed(() => {
-  if (typeof simulation.value?.ai_feedback === 'string') {
-    try { return JSON.parse(simulation.value.ai_feedback) } catch { return null }
-  }
-  return simulation.value?.ai_feedback
-})
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-}
-
-function formatDifficulty(d: string) {
-  const map: Record<string, string> = { easy: 'Mudah', medium: 'Sedang', hard: 'Sulit' }
-  return map[d] || d
-}
-
-function getUserAnswer(questionIndex: number): string {
-  // Messages alternate: assistant (question), user (answer)
-  const messages = simulation.value?.messages || []
-  const userMessages = messages.filter((m: any) => m.role === 'user')
-  return userMessages[questionIndex]?.content || ''
-}
-
-onMounted(async () => {
-  await fetchProfile()
-  try {
-    const data = await authFetch(`/api/history/interviews/${route.params.id}`)
-    simulation.value = data
-  } catch (err) {
-    console.error('Failed to fetch interview:', err)
-  } finally {
-    loading.value = false
-  }
-})
-</script>

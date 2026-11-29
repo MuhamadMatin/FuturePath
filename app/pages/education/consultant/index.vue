@@ -1,102 +1,479 @@
-<template>
-  <div class="h-[calc(100vh-6rem)] lg:h-[calc(100vh-4rem)] flex flex-col animate-fade-in gap-4 max-w-4xl mx-auto w-full">
-    <div class="flex items-start justify-between">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white mb-1">Konsultasi Pendidikan</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Bingung pilih lanjut studi, kursus, atau langsung kerja? Diskusikan di sini.</p>
-      </div>
-      <NuxtLink to="/education/consultant/history" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-900 dark:bg-[#191919] dark:border-neutral-800 dark:text-slate-300 dark:hover:bg-neutral-800 dark:hover:text-white transition-all shadow-sm">
-        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-        Riwayat
-      </NuxtLink>
-    </div>
-
-    <div class="flex-1 flex flex-col overflow-hidden p-0 bg-white dark:bg-[#191919] border border-slate-200 dark:border-neutral-800 rounded-2xl shadow-sm">
-      <div class="flex-1 overflow-y-auto p-6 space-y-6">
-        <div v-if="messages.length === 0" class="space-y-6 h-full flex flex-col items-center justify-center">
-          <div class="p-8 text-center max-w-lg">
-            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center mx-auto mb-5 shadow-lg shadow-sky-500/20">
-              <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" /></svg>
-            </div>
-            <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Halo {{ userName }}! Pilih Jalur Masa Depanmu 🚀</h2>
-            <p class="text-slate-500 dark:text-slate-400 mx-auto text-sm">Mari bedah pro & kontra antara lanjut studi, ikut kursus, atau langsung bekerja. Saya akan membantumu mengambil keputusan berdasarkan minat dan realita.</p>
-          </div>
-          <div class="w-full">
-            <p class="text-sm font-medium text-slate-600 dark:text-slate-400 mb-3 text-center">💡 Coba tanyakan:</p>
-            <div class="flex flex-wrap justify-center gap-2"><SuggestedPrompt v-for="prompt in suggestedPrompts" :key="prompt" :text="prompt" @select="handlePromptSelect" /></div>
-          </div>
-        </div>
-
-        <div v-if="messages.length > 0" class="space-y-4">
-          <div v-for="(msg, i) in messages" :key="i" class="animate-slide-up">
-            <div v-if="msg.role === 'user'" class="flex justify-end mb-4">
-              <div class="bg-gradient-to-r from-sky-500 to-blue-600 text-white rounded-2xl rounded-tr-md px-5 py-3 max-w-[80%] shadow-md">
-                <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ msg.content }}</p>
-              </div>
-            </div>
-            <div v-else class="mb-4">
-              <div class="p-5 max-w-[90%] bg-slate-50 dark:bg-neutral-800/50 border border-slate-100 dark:border-neutral-800 rounded-2xl rounded-tl-md">
-                <div class="flex items-center gap-2 mb-3">
-                  <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center">
-                    <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" /></svg>
-                  </div>
-                  <span class="text-xs font-semibold text-sky-600 dark:text-sky-400">Konsultan Pendidikan AI</span>
-                </div>
-                <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{{ msg.content }}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="loading" class="mb-4">
-          <div class="p-5 max-w-[60%] bg-slate-50 dark:bg-neutral-800/50 border border-slate-100 dark:border-neutral-800 rounded-2xl rounded-tl-md">
-            <div class="flex items-center gap-2 mb-3">
-              <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center">
-                <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" /></svg>
-              </div>
-              <span class="text-xs font-semibold text-sky-600 dark:text-sky-400">Konsultan Pendidikan AI</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <div class="w-2 h-2 bg-sky-400 rounded-full animate-bounce" style="animation-delay: 0ms" />
-              <div class="w-2 h-2 bg-sky-400 rounded-full animate-bounce" style="animation-delay: 150ms" />
-              <div class="w-2 h-2 bg-sky-400 rounded-full animate-bounce" style="animation-delay: 300ms" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="p-4 bg-slate-50 dark:bg-neutral-900/50 border-t border-slate-200 dark:border-neutral-800 shrink-0">
-        <form @submit.prevent="sendMessage" class="flex gap-3">
-          <textarea v-model="userInput" class="flex-1 min-h-[48px] max-h-[120px] w-full px-4 py-3 rounded-xl bg-white dark:bg-[#191919] border-2 border-slate-200 dark:border-neutral-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-400 dark:focus:border-sky-500 focus:ring-4 focus:ring-sky-100 dark:focus:ring-sky-900/40 transition-all duration-200 resize-none" placeholder="Tulis pertimbanganmu soal kuliah/kerja..." rows="1" :disabled="loading" @keydown.enter.exact.prevent="sendMessage" @input="autoResize" ref="textareaRef" />
-          <UiBaseButton type="submit" :disabled="!userInput.trim() || loading" class="!px-4 !py-3 self-end">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" /></svg>
-          </UiBaseButton>
-        </form>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-definePageMeta({ layout: 'dashboard', middleware: ['auth'] })
+interface QuickPromptItem {
+  tag: string;
+  icon: string;
+  tagColorClass: string;
+  label: string;
+  prompt: string;
+}
+
+definePageMeta({ layout: "dashboard", middleware: ["auth"] });
 
 useSeoMeta({
-  title: 'Konsultasi Pendidikan - Kuliah vs Kerja | FuturePath',
-  description: 'Bimbang memilih antara lanjut studi atau langsung terjun ke dunia kerja? Dapatkan saran objektif dari AI Konsultan Pendidikan kami.',
-})
+  title: "Konsultasi Pendidikan AI - Kuliah vs Kerja vs Kursus | FuturePath",
+  description:
+    "Bimbang memilih antara lanjut kuliah, ikut bootcamp, atau langsung terjun ke dunia kerja? Dapatkan saran objektif dari AI Konsultan Pendidikan — khusus untuk siswa SMA dan SMK.",
+  ogTitle: "Konsultasi Pendidikan AI - FuturePath",
+  ogDescription:
+    "Diskusikan pilihan kuliah, kursus, atau kerja langsung dengan AI Konsultan Pendidikan. Gratis dan personal!",
+  ogUrl: "/education/consultant",
+  twitterTitle: "Konsultasi Pendidikan AI - FuturePath",
+  twitterDescription:
+    "Bingung milih kuliah atau kerja? AI bantu kamu ambil keputusan terbaik berdasarkan minat dan kondisimu.",
+});
 
-const { messages, userInput, loading, textareaRef, consultationId, handlePromptSelect, sendMessage, autoResize } = useAIConsultation('/api/education/consultations')
-const { fetchProfile } = useProfile()
-const { userName } = useGetUsername()
+const {
+  messages,
+  userInput,
+  loading,
+  textareaRef,
+  consultationId,
+  sendMessage,
+  autoResize,
+} = useAIConsultation("/api/education/consultations");
+
+const { userName } = useGetUsername();
+const { educations, fetchProfile } = useProfile();
+
+const chatEndRef = ref<HTMLElement>();
+const activeConsultationId = useState<string | null>(
+  "active-consultation-id",
+  () => null,
+);
+const bkNoticeVisible = useState<boolean>(
+  "consultation-bk-notice",
+  () => false,
+);
+
+const quickPrompts: QuickPromptItem[] = [
+  {
+    tag: "[VOKASI]",
+    icon: "lucide:graduation-cap",
+    tagColorClass: "text-sky-700",
+    label: "D3/D4 Vokasi vs S1 Informatika",
+    prompt: "Lebih baik kuliah D3/D4 Vokasi atau S1 Informatika?",
+  },
+  {
+    tag: "[BEASISWA]",
+    icon: "lucide:award",
+    tagColorClass: "text-sky-700",
+    label: "Peluang kuliah lewat KIP-Kuliah",
+    prompt: "Saya dari keluarga sederhana, apakah bisa kuliah lewat KIP-Kuliah?",
+  },
+  {
+    tag: "[JURUSAN]",
+    icon: "lucide:book-open",
+    tagColorClass: "text-sky-700",
+    label: "Bedanya SI dan Ilmu Komputer",
+    prompt: "Apa bedanya jurusan Sistem Informasi dan Ilmu Komputer?",
+  },
+  {
+    tag: "[BK]",
+    icon: "lucide:compass",
+    tagColorClass: "text-emerald-800",
+    label: "TKJ/RPL: lanjut kuliah atau kerja?",
+    prompt: "Kalau jurusan TKJ atau RPL mending lanjut kuliah atau langsung kerja?",
+  },
+  {
+    tag: "[SNBP]",
+    icon: "lucide:target",
+    tagColorClass: "text-sky-700",
+    label: "Strategi lolos SNBP & SNBT",
+    prompt: "Bagaimana strategi lolos seleksi SNBP dan SNBT?",
+  },
+];
+
+const studentBadgeLabel = computed(() => {
+  const major = educations.value[0]?.major;
+  return major ? `SISWA ${major.toUpperCase()}` : "SISWA AKTIF";
+});
+
+const activeSessionLabel = computed(() => {
+  if (consultationId.value) {
+    return `SESI AKTIF #${consultationId.value.slice(0, 6).toUpperCase()} • KONSULTASI PENDIDIKAN`;
+  }
+  return "SESI AKTIF • KONSULTASI PENDIDIKAN";
+});
+
+function isGuruBkMessage(role: string): boolean {
+  return role === "guru_bk";
+}
+
+function handleRequestBk() {
+  bkNoticeVisible.value = true;
+}
+
+function handleDraftPrompt(prompt: string) {
+  if (loading.value) return;
+  userInput.value = prompt;
+  nextTick(() => {
+    if (textareaRef.value) {
+      textareaRef.value.dispatchEvent(new Event("input"));
+      textareaRef.value.focus();
+    }
+  });
+}
+
+watch(
+  consultationId,
+  (id) => {
+    activeConsultationId.value = id;
+  },
+  { immediate: true },
+);
+
+watch(
+  () => messages.value.length,
+  () => {
+    nextTick(() => {
+      chatEndRef.value?.scrollIntoView({ behavior: "smooth", block: "end" });
+    });
+  },
+);
 
 onMounted(() => {
-  fetchProfile()
-})
+  if (educations.value.length === 0) {
+    fetchProfile();
+  }
+});
 
-const suggestedPrompts = [
-  'Lebih baik kuliah D3 IT atau bootcamp?',
-  'Saya dari keluarga sederhana, apakah mending kerja dulu untuk ngumpulin uang kuliah?',
-  'Apa bedanya jurusan Sistem Informasi dan Ilmu Komputer?',
-  'Kalau jurusan TKJ mending lanjut kuliah atau kerja kantoran?'
-]
+onBeforeUnmount(() => {
+  activeConsultationId.value = null;
+  bkNoticeVisible.value = false;
+});
 </script>
+
+<template>
+  <div
+    class="w-full md:max-w-2xl lg:max-w-3xl mx-auto flex flex-col gap-4 min-w-0"
+  >
+    <!-- Top Session & Guru BK Action Bar (Mobile Only -> Moves to Top Navbar on Tablet & Desktop) -->
+    <header
+      class="flex flex-col gap-2.5 pb-3 border-b border-neutral-900 md:hidden"
+    >
+      <div class="flex items-center justify-between gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-600 shrink-0" />
+          <h1
+            class="font-mono text-xs font-semibold tracking-wider text-neutral-900 uppercase truncate"
+          >
+            {{ activeSessionLabel }}
+          </h1>
+        </div>
+
+        <NuxtLink
+          to="/education/consultant/history"
+          class="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2 bg-white hover:bg-subtle text-neutral-900 font-mono text-xs font-medium uppercase border border-neutral-900 rounded-md shadow-brutal-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all shrink-0"
+        >
+          <Icon name="lucide:history" class="w-4 h-4 shrink-0" />
+          <span>Riwayat</span>
+        </NuxtLink>
+      </div>
+
+      <div
+        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+      >
+        <div
+          class="inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-11 px-3 py-1.5 bg-emerald-100 text-emerald-900 border border-neutral-900 rounded-md shadow-brutal-sm"
+        >
+          <span
+            class="w-2 h-2 rounded-full bg-emerald-700 animate-pulse shrink-0"
+          />
+          <span
+            class="font-mono text-xs font-semibold uppercase tracking-wider"
+          >
+            STATUS: GURU BK MENDAMPINGI
+          </span>
+        </div>
+
+        <button
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white border border-neutral-900 rounded-md text-xs sm:text-sm font-medium shadow-brutal-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all shrink-0"
+          @click="handleRequestBk"
+        >
+          <Icon
+            name="lucide:user-check"
+            class="w-4 h-4 text-emerald-200 shrink-0"
+          />
+          <span>Hubungkan ke Guru BK</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Inline Guru BK Escalation Confirmation Notice -->
+    <div
+      v-if="bkNoticeVisible"
+      class="bg-emerald-50 border border-neutral-900 rounded-md p-3.5 shadow-brutal-sm flex items-start justify-between gap-3"
+    >
+      <div class="space-y-1 text-xs sm:text-sm text-emerald-950">
+        <p class="font-mono text-xs font-semibold uppercase text-emerald-900">
+          Permintaan Pendampingan Guru BK Dicatat
+        </p>
+        <p class="font-normal leading-relaxed">
+          Simpan transkrip konsultasi ini dan tunjukkan kepada Guru BK sekolahmu
+          untuk validasi resmi pilihan jurusan, pemetaan PTN/Politeknik, atau
+          berkas KIP-Kuliah. Jika membutuhkan dukungan mendesak, hubungi layanan
+          SAPA KemenPPPA <strong>129</strong>.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="min-h-11 min-w-11 inline-flex items-center justify-center border border-neutral-900 rounded-md bg-white text-neutral-900 hover:bg-subtle shrink-0 transition-colors"
+        aria-label="Tutup pemberitahuan Guru BK"
+        @click="bkNoticeVisible = false"
+      >
+        <Icon name="lucide:x" class="w-4 h-4" />
+      </button>
+    </div>
+
+    <!-- STATE 1: INITIAL GEMINI-STYLE HERO (Light Zen Neo-Brutalism) -->
+    <section
+      v-if="messages.length === 0"
+      class="pt-8 pb-6 md:pt-20 lg:pt-28 flex flex-col items-center space-y-6 min-w-0"
+      aria-label="Mulai konsultasi pendidikan AI"
+    >
+      <!-- Minimalist Centered Greeting & Headline -->
+      <div class="text-center space-y-2 max-w-xl px-2">
+        <p
+          class="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-neutral-500"
+        >
+          <Icon name="lucide:sparkles" class="w-3.5 h-3.5 text-sky-700" />
+          <span>Halo {{ userName }} • Konsultasi Pendidikan AI</span>
+        </p>
+        <h2
+          class="text-2xl sm:text-3xl md:text-4xl font-light tracking-tight text-neutral-900 leading-snug"
+        >
+          Sebaiknya kita mulai dari mana?
+        </h2>
+      </div>
+
+      <!-- Prominent Centered Light Input Box -->
+      <div
+        class="w-full bg-white border border-neutral-900 rounded-md p-2.5 sm:p-3 shadow-brutal-sm"
+      >
+        <form class="flex items-end gap-2" @submit.prevent="sendMessage">
+          <div
+            class="hidden sm:flex items-center justify-center w-10 h-11 text-sky-700 shrink-0"
+          >
+            <Icon name="lucide:sparkles" class="w-4 h-4" />
+          </div>
+
+          <textarea
+            ref="textareaRef"
+            v-model="userInput"
+            rows="1"
+            :disabled="loading"
+            placeholder="Minta saran jurusan kuliah, SNBP/SNBT, atau KIP-Kuliah..."
+            class="flex-1 min-h-11 max-h-36 bg-transparent px-2 py-2.5 text-sm md:text-base font-normal text-neutral-900 placeholder:text-neutral-500 focus:outline-none resize-none disabled:opacity-60"
+            @keydown.enter.exact.prevent="sendMessage"
+            @input="autoResize"
+          />
+
+          <button
+            type="submit"
+            :disabled="!userInput.trim() || loading"
+            class="min-h-11 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white border border-neutral-900 rounded-md text-sm font-medium inline-flex items-center justify-center gap-1.5 shadow-brutal active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+          >
+            <span>Kirim</span>
+            <Icon name="lucide:send" class="w-4 h-4 shrink-0" />
+          </button>
+        </form>
+      </div>
+
+      <!-- Quick Prompt Recommendations Directly Below Input -->
+      <div
+        class="w-full flex flex-col gap-2 min-w-0"
+        aria-label="Rekomendasi panduan cepat"
+      >
+        <div
+          class="flex items-center justify-between gap-2 font-mono text-xs text-neutral-500 uppercase"
+        >
+          <span>REKOMENDASI PANDUAN CEPAT</span>
+          <span class="hidden sm:inline">KLIK UNTUK KIRIM KE DRAF</span>
+        </div>
+
+        <div
+          class="flex items-center gap-2 overflow-x-auto pb-1.5 md:flex-wrap md:justify-center md:overflow-visible"
+        >
+          <button
+            v-for="item in quickPrompts"
+            :key="item.prompt"
+            type="button"
+            :disabled="loading"
+            class="shrink-0 min-h-11 px-3 py-2 bg-white hover:bg-subtle border border-neutral-900 rounded-md text-left inline-flex items-center gap-1.5 shadow-brutal-sm whitespace-nowrap active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-50 disabled:cursor-not-allowed"
+            @click="handleDraftPrompt(item.prompt)"
+          >
+            <Icon
+              :name="item.icon"
+              class="w-4 h-4 text-neutral-600 shrink-0"
+            />
+            <span
+              :class="[
+                'font-mono text-xs font-semibold uppercase',
+                item.tagColorClass,
+              ]"
+            >
+              {{ item.tag }}
+            </span>
+            <span class="text-xs text-neutral-900">
+              {{ item.label }}
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATE 2: ACTIVE CHAT STREAM + STICKY BOTTOM INPUT -->
+    <template v-else>
+      <section
+        class="flex flex-col gap-4"
+        aria-label="Percakapan konsultasi pendidikan"
+      >
+        <template v-for="(msg, index) in messages" :key="index">
+          <!-- Student Bubble -->
+          <article
+            v-if="msg.role === 'user'"
+            class="flex flex-col self-end w-11/12 md:w-5/6 bg-sky-100 border border-neutral-900 rounded-md p-3.5 md:p-4 text-neutral-900 shadow-brutal-sm"
+          >
+            <div
+              class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-neutral-900/20"
+            >
+              <div class="flex items-center gap-1.5 text-sky-800 min-w-0">
+                <Icon name="lucide:user" class="w-4 h-4 shrink-0" />
+                <span
+                  class="font-mono text-xs uppercase font-semibold tracking-wide truncate"
+                >
+                  [{{ userName }} • {{ studentBadgeLabel }}]
+                </span>
+              </div>
+              <span class="font-mono text-xs text-neutral-500 shrink-0">
+                #{{ String(index + 1).padStart(2, "0") }}
+              </span>
+            </div>
+            <p
+              class="text-sm md:text-base font-normal text-neutral-900 leading-relaxed whitespace-pre-wrap break-words"
+            >
+              {{ msg.content }}
+            </p>
+          </article>
+
+          <!-- Official Guru BK Bubble -->
+          <article
+            v-else-if="isGuruBkMessage(msg.role)"
+            class="flex flex-col self-start w-full md:w-11/12 bg-emerald-100 border-2 border-neutral-900 rounded-md p-3.5 md:p-4 text-neutral-900 shadow-brutal-sm"
+          >
+            <div
+              class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-neutral-900/20"
+            >
+              <div class="flex items-center gap-1.5 text-emerald-900">
+                <Icon name="lucide:badge-check" class="w-4 h-4 shrink-0" />
+                <span
+                  class="text-xs sm:text-sm font-semibold text-emerald-900"
+                >
+                  Guru BK • Terverifikasi
+                </span>
+              </div>
+              <span
+                class="font-mono text-xs text-emerald-800 font-medium uppercase"
+              >
+                RESMI
+              </span>
+            </div>
+            <p
+              class="text-sm md:text-base font-normal text-neutral-900 leading-relaxed whitespace-pre-wrap break-words"
+            >
+              {{ msg.content }}
+            </p>
+          </article>
+
+          <!-- Provisional AI Bubble -->
+          <article
+            v-else
+            class="flex flex-col self-start w-full md:w-11/12 bg-subtle border border-neutral-900 rounded-md p-3.5 md:p-4 text-neutral-900 shadow-brutal-sm"
+          >
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-neutral-300"
+            >
+              <div
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-amber-100 border border-neutral-900 rounded-sm text-amber-900"
+              >
+                <Icon name="lucide:lightbulb" class="w-3.5 h-3.5 shrink-0" />
+                <span
+                  class="font-mono text-xs uppercase font-semibold tracking-wide"
+                >
+                  [ASISTEN AI • SARAN SEMENTARA]
+                </span>
+              </div>
+              <span class="font-mono text-xs text-neutral-500 uppercase">
+                SARAN AWAL
+              </span>
+            </div>
+
+            <div
+              class="text-sm md:text-base font-light text-neutral-900 leading-relaxed whitespace-pre-wrap break-words"
+            >
+              {{ msg.content }}
+            </div>
+
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-neutral-300 font-mono text-xs"
+            >
+              <span class="text-neutral-500 uppercase">
+                KONSULTASI PENDIDIKAN • DRAF AI
+              </span>
+              <span
+                class="inline-flex items-center gap-1.5 text-emerald-800 font-medium"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-700" />
+                Disinkronkan
+              </span>
+            </div>
+          </article>
+        </template>
+
+        <!-- Loading Indicator -->
+        <div
+          v-if="loading"
+          class="self-start bg-subtle border border-neutral-900 rounded-md px-4 py-3 shadow-brutal-sm flex items-center gap-2.5"
+        >
+          <Icon
+            name="lucide:loader-2"
+            class="w-4 h-4 text-sky-700 animate-spin shrink-0"
+          />
+          <span class="font-mono text-xs text-neutral-800 uppercase">
+            Menyusun saran sementara AI...
+          </span>
+        </div>
+
+        <div ref="chatEndRef" />
+      </section>
+
+      <!-- Sticky Unified Input Bar (Active Conversation) -->
+      <div
+        class="sticky bottom-20 md:bottom-4 z-20 bg-white border border-neutral-900 rounded-md p-2 shadow-brutal-sm"
+      >
+        <form class="flex items-end gap-2" @submit.prevent="sendMessage">
+          <textarea
+            ref="textareaRef"
+            v-model="userInput"
+            rows="1"
+            :disabled="loading"
+            placeholder="Tulis pertanyaan lanjutan soal jurusan kuliah, SNBP/SNBT, atau KIP-Kuliah..."
+            class="flex-1 min-h-11 max-h-32 bg-canvas border border-neutral-900 rounded-md px-3 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-1 resize-none disabled:bg-subtle"
+            @keydown.enter.exact.prevent="sendMessage"
+            @input="autoResize"
+          />
+
+          <button
+            type="submit"
+            :disabled="!userInput.trim() || loading"
+            class="min-h-11 px-3.5 sm:px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white border border-neutral-900 rounded-md text-sm font-medium inline-flex items-center justify-center gap-1.5 shadow-brutal-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+          >
+            <span>Kirim</span>
+            <Icon name="lucide:send" class="w-4 h-4 shrink-0" />
+          </button>
+        </form>
+      </div>
+    </template>
+  </div>
+</template>

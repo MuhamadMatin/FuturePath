@@ -1,5 +1,6 @@
 <template>
   <div class="min-h-screen">
+    <SessionExpiredModal />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
@@ -8,5 +9,10 @@
 
 <script setup lang="ts">
 const { init } = useDarkMode()
-onMounted(() => { init() })
+const { initAuthListener } = useSessionGuard()
+
+onMounted(() => {
+  init()
+  initAuthListener()
+})
 </script>
