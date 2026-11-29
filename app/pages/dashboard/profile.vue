@@ -40,7 +40,11 @@ interface EducationEntry {
   end_year: number | null;
 }
 
-definePageMeta({ layout: "dashboard", middleware: ["role"] });
+definePageMeta({
+  layout: "dashboard",
+  middleware: ["role"],
+  allowedRoles: ["student", "teacher", "head_teacher", "admin", "super_admin"],
+});
 
 useSeoMeta({
   title: "Profil Saya - Kelola Data Diri & Keahlian | FuturePath",
@@ -53,9 +57,71 @@ useSeoMeta({
   robots: "noindex, nofollow",
 });
 
+const route = useRoute();
 const supabase = useSupabaseClient<Database>();
 const user = useSupabaseUser();
 const { fetchProfile: refreshGlobalProfile } = useProfile();
+const { role, fetchUserRole } = useUserRole();
+
+const isBkRole = computed(
+  () =>
+    role.value === "teacher" ||
+    role.value === "head_teacher" ||
+    role.value === "admin",
+);
+
+const shouldUseBkLayout = computed(
+  () =>
+    isBkRole.value ||
+    (role.value === "super_admin" && route.query.portal === "bk"),
+);
+
+function syncProfileLayout() {
+  setPageLayout(shouldUseBkLayout.value ? "bk" : "dashboard");
+}
+
+watch(shouldUseBkLayout, syncProfileLayout, { immediate: true });
+
+const profileCopy = computed(() => {
+  if (role.value === "teacher") {
+    return {
+      heading: "Profil & Kompetensi Guru BK",
+      subtitle:
+        "Kelola informasi pribadi, kompetensi keahlian, dan riwayat pendidikan akun Guru BK sekolahmu.",
+      badge: "Guru BK Terverifikasi",
+    };
+  }
+  if (role.value === "head_teacher") {
+    return {
+      heading: "Profil & Kompetensi Kepala Guru BK",
+      subtitle:
+        "Kelola informasi pribadi, kompetensi keahlian, dan riwayat pendidikan akun Kepala Guru BK.",
+      badge: "Kepala Guru Terverifikasi",
+    };
+  }
+  if (role.value === "admin") {
+    return {
+      heading: "Profil Akun Admin Sekolah",
+      subtitle:
+        "Kelola informasi pribadi, kompetensi keahlian, dan riwayat pendidikan akun Admin Sekolah.",
+      badge: "Admin Sekolah Terverifikasi",
+    };
+  }
+  if (role.value === "super_admin") {
+    return {
+      heading: "Profil Akun Super Admin",
+      subtitle:
+        "Kelola informasi pribadi, kompetensi keahlian, dan riwayat pendidikan akun Super Admin.",
+      badge: "Super Admin Terverifikasi",
+    };
+  }
+  return {
+    heading: "Profil & Kompetensi Siswa",
+    subtitle:
+      "Kelola data diri, daftar keahlian, dan riwayat pendidikan sebagai acuan dasar (context grounding) AI serta bahan tinjauan Guru BK.",
+    badge: "Siswa Terverifikasi",
+  };
+});
 
 const userEmail = computed(() => user.value?.email || "-");
 const userAvatar = computed(() => {
@@ -350,7 +416,13 @@ async function saveProfile() {
   }
 }
 
-onMounted(loadProfile);
+onMounted(async () => {
+  if (!role.value) {
+    await fetchUserRole();
+  }
+  syncProfileLayout();
+  await loadProfile();
+});
 </script>
 
 <template>
@@ -361,13 +433,12 @@ onMounted(loadProfile);
         <h1
           class="text-2xl md:text-3xl font-medium tracking-tight text-neutral-900"
         >
-          Profil &amp; Kompetensi Siswa
+          {{ profileCopy.heading }}
         </h1>
         <p
           class="text-sm font-light text-neutral-600 mt-1 max-w-2xl leading-relaxed"
         >
-          Kelola data diri, daftar keahlian, dan riwayat pendidikan sebagai
-          acuan dasar (*context grounding*) AI serta bahan tinjauan Guru BK.
+          {{ profileCopy.subtitle }}
         </p>
       </div>
     </header>
@@ -429,7 +500,7 @@ onMounted(loadProfile);
                   class="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-900 border border-neutral-900 rounded-sm font-mono text-xs font-medium uppercase"
                 >
                   <Icon name="lucide:badge-check" class="w-3.5 h-3.5" />
-                  Siswa Terverifikasi
+                  {{ profileCopy.badge }}
                 </span>
               </div>
               <p class="font-mono text-xs text-neutral-500 truncate">

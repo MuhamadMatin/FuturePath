@@ -27,6 +27,9 @@ const { userName } = useGetUsername();
 const { educations, fetchProfile } = useProfile();
 const { clearUserRole, isSuperAdmin, role, fetchUserRole } = useUserRole();
 
+const profileMenuOpen = ref(false);
+const profileMenuRef = ref<HTMLElement | null>(null);
+
 const userInitial = computed(() =>
   (userName.value || "S").charAt(0).toUpperCase(),
 );
@@ -181,11 +184,38 @@ function isBottomTabActive(path: string): boolean {
 }
 
 async function handleLogout() {
+  profileMenuOpen.value = false;
   emit("close");
   clearUserRole();
   await supabase.auth.signOut();
   await navigateTo("/login");
 }
+
+function handleProfileMenuNavigate() {
+  profileMenuOpen.value = false;
+  emit("close");
+}
+
+function handleDocumentClick(event: MouseEvent) {
+  if (!profileMenuOpen.value || !profileMenuRef.value) return;
+  const target = event.target as Node | null;
+  if (target && !profileMenuRef.value.contains(target)) {
+    profileMenuOpen.value = false;
+  }
+}
+
+function handleDocumentKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape" && profileMenuOpen.value) {
+    profileMenuOpen.value = false;
+  }
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    profileMenuOpen.value = false;
+  },
+);
 
 onMounted(() => {
   if (educations.value.length === 0) {
@@ -194,6 +224,13 @@ onMounted(() => {
   if (!role.value) {
     void fetchUserRole();
   }
+  document.addEventListener("click", handleDocumentClick);
+  document.addEventListener("keydown", handleDocumentKeydown);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("click", handleDocumentClick);
+  document.removeEventListener("keydown", handleDocumentKeydown);
 });
 </script>
 
@@ -335,43 +372,77 @@ onMounted(() => {
       </nav>
     </div>
 
-    <!-- Footer Student Profile & Logout -->
+    <!-- Footer Student Profile with Drop-up Menu (Profil, Alih Portal, & Keluar) -->
     <div
-      class="p-2.5 lg:p-3 border-t border-neutral-900 bg-white shrink-0 space-y-2"
+      ref="profileMenuRef"
+      class="relative p-2.5 lg:p-3 border-t border-neutral-900 bg-white shrink-0"
     >
-      <NuxtLink
-        v-if="isSuperAdmin"
-        to="/bk/dashboard"
-        title="Buka Portal Guru BK"
-        :class="[
-          'flex items-center gap-2 min-h-11 px-3 rounded-md bg-sky-600 hover:bg-sky-700 text-white font-mono text-xs font-semibold uppercase border border-neutral-900 shadow-brutal-sm transition-all',
-          !props.isOpen
-            ? 'md:justify-center md:px-0 lg:justify-start lg:px-3'
-            : '',
-        ]"
-        @click="emit('close')"
+      <!-- Drop-up Menu -->
+      <Transition
+        enter-active-class="transition duration-150 ease-out"
+        enter-from-class="opacity-0 translate-y-2"
+        enter-to-class="opacity-100 translate-y-0"
+        leave-active-class="transition duration-100 ease-in"
+        leave-from-class="opacity-100 translate-y-0"
+        leave-to-class="opacity-0 translate-y-2"
       >
-        <Icon name="lucide:shield-check" class="w-4 h-4 shrink-0" />
-        <span
+        <div
+          v-if="profileMenuOpen"
+          role="menu"
+          aria-label="Menu akun pengguna"
           :class="[
-            'truncate',
-            props.isOpen ? 'inline' : 'inline md:hidden lg:inline',
+            'absolute bottom-full mb-2 z-50 bg-white border border-neutral-900 rounded-md shadow-brutal-sm p-1.5 space-y-1',
+            props.isOpen
+              ? 'left-2.5 right-2.5 lg:left-3 lg:right-3'
+              : 'left-2.5 right-2.5 md:left-2.5 md:right-auto md:w-56 lg:left-3 lg:right-3 lg:w-auto',
           ]"
         >
-          Portal Guru BK
-        </span>
-      </NuxtLink>
+          <NuxtLink
+            to="/dashboard/profile"
+            role="menuitem"
+            class="w-full min-h-11 px-2.5 py-2 rounded-md text-sm font-medium text-neutral-900 hover:bg-subtle flex items-center gap-2.5 transition-colors"
+            @click="handleProfileMenuNavigate"
+          >
+            <Icon name="lucide:user" class="w-4 h-4 text-neutral-600 shrink-0" />
+            <span>Profil Saya</span>
+          </NuxtLink>
 
-      <NuxtLink
-        to="/dashboard/profile"
-        title="Profil Saya"
+          <NuxtLink
+            v-if="isSuperAdmin"
+            to="/bk/dashboard"
+            role="menuitem"
+            class="w-full min-h-11 px-2.5 py-2 rounded-md text-sm font-medium text-neutral-900 hover:bg-sky-50 hover:text-sky-800 flex items-center gap-2.5 transition-colors"
+            @click="handleProfileMenuNavigate"
+          >
+            <Icon name="lucide:repeat" class="w-4 h-4 text-sky-700 shrink-0" />
+            <span>Alih ke Portal Guru BK</span>
+          </NuxtLink>
+
+          <button
+            type="button"
+            role="menuitem"
+            class="w-full min-h-11 px-2.5 py-2 rounded-md text-sm font-medium text-rose-900 hover:bg-rose-50 flex items-center gap-2.5 transition-colors text-left"
+            @click="handleLogout"
+          >
+            <Icon name="lucide:log-out" class="w-4 h-4 shrink-0" />
+            <span>Keluar</span>
+          </button>
+        </div>
+      </Transition>
+
+      <!-- Profile Trigger Button -->
+      <button
+        type="button"
+        title="Menu Profil & Akun"
+        aria-haspopup="menu"
+        :aria-expanded="profileMenuOpen"
         :class="[
-          'flex items-center gap-2.5 min-h-11 p-1.5 rounded-md border border-neutral-900 bg-canvas hover:bg-sky-50 transition-colors',
+          'w-full flex items-center gap-2.5 min-h-11 p-1.5 rounded-md border border-neutral-900 bg-canvas hover:bg-sky-50 transition-colors text-left',
           !props.isOpen
             ? 'md:justify-center md:p-1 lg:justify-start lg:p-1.5'
             : '',
         ]"
-        @click="emit('close')"
+        @click="profileMenuOpen = !profileMenuOpen"
       >
         <div
           class="w-8 h-8 rounded-sm bg-sky-600 text-white border border-neutral-900 flex items-center justify-center font-mono text-xs font-semibold overflow-hidden shrink-0"
@@ -398,21 +469,16 @@ onMounted(() => {
             studentSubtitle
           }}</span>
         </div>
-      </NuxtLink>
-
-      <button
-        type="button"
-        title="Keluar dari akun"
-        :class="[
-          'w-full flex items-center justify-center gap-2 min-h-11 px-3 rounded-md border border-neutral-900 bg-white text-rose-900 hover:bg-rose-50 text-sm font-medium transition-colors',
-          !props.isOpen ? 'md:px-0 lg:px-3' : '',
-        ]"
-        @click="handleLogout"
-      >
-        <Icon name="lucide:log-out" class="w-4 h-4 shrink-0" />
-        <span :class="[props.isOpen ? 'inline' : 'inline md:hidden lg:inline']"
-          >Keluar</span
-        >
+        <Icon
+          name="lucide:chevron-up"
+          :class="[
+            'w-4 h-4 text-neutral-500 shrink-0 transition-transform duration-150',
+            profileMenuOpen ? 'rotate-180 text-neutral-900' : '',
+            props.isOpen
+              ? 'inline-block'
+              : 'inline-block md:hidden lg:inline-block',
+          ]"
+        />
       </button>
     </div>
   </aside>

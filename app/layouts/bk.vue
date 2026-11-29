@@ -24,6 +24,8 @@ const {
 } = useUserRole();
 
 const sidebarOpen = ref(false);
+const profileMenuOpen = ref(false);
+const profileMenuRef = ref<HTMLElement | null>(null);
 
 const userInitial = computed(() =>
   (userName.value || "G").charAt(0).toUpperCase(),
@@ -124,6 +126,9 @@ const mobileBottomItems = computed<BkNavItem[]>(() => {
 });
 
 const activeSectionLabel = computed(() => {
+  if (route.path.startsWith("/dashboard/profile")) {
+    return "PROFIL SAYA";
+  }
   if (route.path.startsWith("/bk/tinjauan/")) {
     return "TINJAUAN DETAIL & KEPUTUSAN BK";
   }
@@ -146,16 +151,50 @@ function isActive(path: string): boolean {
 }
 
 async function handleLogout() {
+  profileMenuOpen.value = false;
   sidebarOpen.value = false;
   clearUserRole();
   await supabase.auth.signOut();
   await navigateTo("/login");
 }
 
+function handleSwitchToStudentPortal() {
+  profileMenuOpen.value = false;
+  sidebarOpen.value = false;
+}
+
+function handleDocumentClick(event: MouseEvent) {
+  if (!profileMenuOpen.value || !profileMenuRef.value) return;
+  const target = event.target as Node | null;
+  if (target && !profileMenuRef.value.contains(target)) {
+    profileMenuOpen.value = false;
+  }
+}
+
+function handleDocumentKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape" && profileMenuOpen.value) {
+    profileMenuOpen.value = false;
+  }
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    profileMenuOpen.value = false;
+  },
+);
+
 onMounted(() => {
   if (!role.value) {
     void fetchUserRole();
   }
+  document.addEventListener("click", handleDocumentClick);
+  document.addEventListener("keydown", handleDocumentKeydown);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("click", handleDocumentClick);
+  document.removeEventListener("keydown", handleDocumentKeydown);
 });
 </script>
 
@@ -299,40 +338,92 @@ onMounted(() => {
         </nav>
       </div>
 
-      <!-- Footer Counselor Profile & Logout (Identik Layout Siswa) -->
+      <!-- Footer Counselor Profile with Drop-up Menu (Alih Portal & Keluar) -->
       <div
-        class="p-2.5 lg:p-3 border-t border-neutral-900 bg-white shrink-0 space-y-2"
+        ref="profileMenuRef"
+        class="relative p-2.5 lg:p-3 border-t border-neutral-900 bg-white shrink-0"
       >
-        <NuxtLink
-          v-if="isSuperAdmin"
-          to="/dashboard"
-          title="Buka Portal Siswa"
-          :class="[
-            'flex items-center gap-2 min-h-11 px-3 rounded-md bg-sky-600 hover:bg-sky-700 text-white font-mono text-xs font-semibold uppercase border border-neutral-900 shadow-brutal-sm transition-all',
-            !sidebarOpen
-              ? 'md:justify-center md:px-0 lg:justify-start lg:px-3'
-              : '',
-          ]"
-          @click="sidebarOpen = false"
+        <!-- Drop-up Menu -->
+        <Transition
+          enter-active-class="transition duration-150 ease-out"
+          enter-from-class="opacity-0 translate-y-2"
+          enter-to-class="opacity-100 translate-y-0"
+          leave-active-class="transition duration-100 ease-in"
+          leave-from-class="opacity-100 translate-y-0"
+          leave-to-class="opacity-0 translate-y-2"
         >
-          <Icon name="lucide:graduation-cap" class="w-4 h-4 shrink-0" />
-          <span
+          <div
+            v-if="profileMenuOpen"
+            role="menu"
+            aria-label="Menu akun pengguna"
             :class="[
-              'truncate',
-              sidebarOpen ? 'inline' : 'inline md:hidden lg:inline',
+              'absolute bottom-full mb-2 z-50 bg-white border border-neutral-900 rounded-md shadow-brutal-sm p-1.5 space-y-1',
+              sidebarOpen
+                ? 'left-2.5 right-2.5 lg:left-3 lg:right-3'
+                : 'left-2.5 right-2.5 md:left-2.5 md:right-auto md:w-56 lg:left-3 lg:right-3 lg:w-auto',
             ]"
           >
-            Portal Siswa
-          </span>
-        </NuxtLink>
+            <div class="px-2.5 py-1.5 border-b border-neutral-300">
+              <p class="text-xs font-semibold text-neutral-900 truncate">
+                {{ userName }}
+              </p>
+              <p class="font-mono text-xs text-sky-700 uppercase truncate">
+                {{ roleSubtitle }}
+              </p>
+            </div>
 
-        <div
+            <NuxtLink
+              to="/dashboard/profile?portal=bk"
+              role="menuitem"
+              class="w-full min-h-11 px-2.5 py-2 rounded-md text-sm font-medium text-neutral-900 hover:bg-subtle flex items-center gap-2.5 transition-colors"
+              @click="handleSwitchToStudentPortal"
+            >
+              <Icon
+                name="lucide:user"
+                class="w-4 h-4 text-neutral-600 shrink-0"
+              />
+              <span>Profil Saya</span>
+            </NuxtLink>
+
+            <NuxtLink
+              v-if="isSuperAdmin"
+              to="/dashboard"
+              role="menuitem"
+              class="w-full min-h-11 px-2.5 py-2 rounded-md text-sm font-medium text-neutral-900 hover:bg-sky-50 hover:text-sky-800 flex items-center gap-2.5 transition-colors"
+              @click="handleSwitchToStudentPortal"
+            >
+              <Icon
+                name="lucide:repeat"
+                class="w-4 h-4 text-sky-700 shrink-0"
+              />
+              <span>Alih ke Portal Siswa</span>
+            </NuxtLink>
+
+            <button
+              type="button"
+              role="menuitem"
+              class="w-full min-h-11 px-2.5 py-2 rounded-md text-sm font-medium text-rose-900 hover:bg-rose-50 flex items-center gap-2.5 transition-colors text-left"
+              @click="handleLogout"
+            >
+              <Icon name="lucide:log-out" class="w-4 h-4 shrink-0" />
+              <span>Keluar</span>
+            </button>
+          </div>
+        </Transition>
+
+        <!-- Profile Trigger Button -->
+        <button
+          type="button"
+          title="Menu Akun & Alih Portal"
+          aria-haspopup="menu"
+          :aria-expanded="profileMenuOpen"
           :class="[
-            'flex items-center gap-2.5 min-h-11 p-1.5 rounded-md border border-neutral-900 bg-canvas',
+            'w-full flex items-center gap-2.5 min-h-11 p-1.5 rounded-md border border-neutral-900 bg-canvas hover:bg-sky-50 transition-colors text-left',
             !sidebarOpen
               ? 'md:justify-center md:p-1 lg:justify-start lg:p-1.5'
               : '',
           ]"
+          @click="profileMenuOpen = !profileMenuOpen"
         >
           <div
             class="w-8 h-8 rounded-sm bg-sky-600 text-white border border-neutral-900 flex items-center justify-center font-mono text-xs font-semibold overflow-hidden shrink-0"
@@ -362,21 +453,14 @@ onMounted(() => {
               {{ roleSubtitle }}
             </span>
           </div>
-        </div>
-
-        <button
-          type="button"
-          title="Keluar dari akun"
-          :class="[
-            'w-full flex items-center justify-center gap-2 min-h-11 px-3 rounded-md border border-neutral-900 bg-white text-rose-900 hover:bg-rose-50 text-sm font-medium transition-colors',
-            !sidebarOpen ? 'md:px-0 lg:px-3' : '',
-          ]"
-          @click="handleLogout"
-        >
-          <Icon name="lucide:log-out" class="w-4 h-4 shrink-0" />
-          <span :class="[sidebarOpen ? 'inline' : 'inline md:hidden lg:inline']">
-            Keluar
-          </span>
+          <Icon
+            name="lucide:chevron-up"
+            :class="[
+              'w-4 h-4 text-neutral-500 shrink-0 transition-transform duration-150',
+              profileMenuOpen ? 'rotate-180 text-neutral-900' : '',
+              sidebarOpen ? 'inline-block' : 'inline-block md:hidden lg:inline-block',
+            ]"
+          />
         </button>
       </div>
     </aside>
@@ -424,25 +508,6 @@ onMounted(() => {
                 {{ activeSectionLabel }}
               </span>
             </div>
-          </div>
-
-          <!-- Right: Role Chip & Quick Switch (Super Admin) -->
-          <div class="flex items-center gap-2 shrink-0">
-            <span
-              class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 bg-sky-50 text-sky-900 border border-neutral-900 rounded-sm font-mono text-xs font-medium uppercase"
-            >
-              <span class="w-1.5 h-1.5 rounded-full bg-sky-600" />
-              <span>{{ roleSubtitle }}</span>
-            </span>
-
-            <NuxtLink
-              v-if="isSuperAdmin"
-              to="/dashboard"
-              class="inline-flex items-center gap-1.5 h-9 px-2.5 bg-white hover:bg-subtle text-neutral-900 font-mono text-xs font-medium uppercase border border-neutral-900 rounded shadow-brutal-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
-            >
-              <Icon name="lucide:repeat" class="w-3.5 h-3.5 text-sky-700 shrink-0" />
-              <span class="hidden md:inline">Portal Siswa</span>
-            </NuxtLink>
           </div>
         </div>
       </header>
