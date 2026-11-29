@@ -42,7 +42,6 @@ const footerColumns: FooterColumn[] = [
     links: [
       { label: "Perlindungan Data Siswa", href: "#etika-guardrail" },
       { label: "Protokol Anti-Halusinasi AI", href: "#etika-guardrail" },
-      { label: "Permendikbudristek 111/2014", href: "#etika-guardrail" },
     ],
   },
 ];
@@ -62,7 +61,7 @@ const footerColumns: FooterColumn[] = [
           <div class="space-y-2 max-w-xl">
             <div class="flex items-center gap-2">
               <span
-                class="w-7 h-7 bg-canvas border border-neutral-900 rounded-sm font-mono text-xs font-bold flex items-center justify-center shrink-0"
+                class="w-8 h-8 bg-sky-600 text-white border border-neutral-900 rounded-sm shadow-brutal-sm flex items-center justify-center font-mono text-xs font-bold shrink-0"
               >
                 FP
               </span>
@@ -119,10 +118,7 @@ const footerColumns: FooterColumn[] = [
         <div
           class="pt-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 font-mono text-xs text-neutral-500"
         >
-          <p>
-            © {{ currentYear }} FuturePath Indonesia. Seluruh hak cipta
-            dilindungi.
-          </p>
+          <p>© {{ currentYear }} FuturePath.</p>
         </div>
       </div>
     </footer>

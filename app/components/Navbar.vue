@@ -7,8 +7,8 @@ interface LandingNavLink {
 const mobileMenuOpen = ref(false);
 
 const navLinks: LandingNavLink[] = [
-  { label: "Tentang & Etika AI", href: "#etika-guardrail" },
-  { label: "Layanan AI + BK", href: "#layanan" },
+  { label: "Tentang Kami", href: "#etika-guardrail" },
+  { label: "Layanan", href: "#layanan" },
   { label: "Alur Pendampingan", href: "#alur-pendampingan" },
   { label: "Mulai Gratis", href: "#cta-akhir" },
 ];
@@ -28,7 +28,7 @@ const navLinks: LandingNavLink[] = [
         @click="mobileMenuOpen = false"
       >
         <span
-          class="w-8 h-8 bg-neutral-900 md:bg-white text-white md:text-neutral-900 border border-neutral-900 rounded-sm shadow-brutal-sm flex items-center justify-center font-mono text-xs font-bold tracking-wider shrink-0"
+          class="w-10 h-10 bg-sky-600 text-white border border-neutral-900 rounded-sm shadow-brutal-sm flex items-center justify-center font-mono text-xs font-bold shrink-0"
         >
           FP
         </span>
@@ -103,7 +103,7 @@ const navLinks: LandingNavLink[] = [
             class="min-h-11 px-3 py-2 bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium border border-neutral-900 rounded-md shadow-brutal-sm inline-flex items-center justify-center transition-all"
             @click="mobileMenuOpen = false"
           >
-            Daftar Siswa
+            Daftar
           </NuxtLink>
         </div>
       </div>
