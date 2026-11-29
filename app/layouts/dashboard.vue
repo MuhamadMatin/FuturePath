@@ -26,22 +26,23 @@ const consultationBkNotice = useState<boolean>(
 const isConsultationChatPage = computed(() => {
   return (
     route.path === "/career/consultant" ||
-    route.path === "/education/consultant"
+    route.path === "/education/consultant" ||
+    route.path.startsWith("/career/consultant/history/") ||
+    route.path.startsWith("/education/consultant/history/")
   );
 });
 
 const consultationHistoryPath = computed(() => {
-  if (route.path === "/education/consultant") {
+  if (route.path.startsWith("/education/consultant")) {
     return "/education/consultant/history";
   }
   return "/career/consultant/history";
 });
 
 const consultationSessionLabel = computed(() => {
-  const domain =
-    route.path === "/education/consultant"
-      ? "KONSULTASI PENDIDIKAN"
-      : "KONSULTASI KARIR";
+  const domain = route.path.startsWith("/education/consultant")
+    ? "KONSULTASI PENDIDIKAN"
+    : "KONSULTASI KARIR";
   if (activeConsultationId.value) {
     return `${activeConsultationId.value.slice(0, 6).toUpperCase()} • ${domain}`;
   }

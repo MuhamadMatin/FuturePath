@@ -25,6 +25,7 @@ const supabase = useSupabaseClient();
 const user = useSupabaseUser();
 const { userName } = useGetUsername();
 const { educations, fetchProfile } = useProfile();
+const { clearUserRole } = useUserRole();
 
 const userInitial = computed(() =>
   (userName.value || "S").charAt(0).toUpperCase(),
@@ -172,6 +173,7 @@ function isBottomTabActive(path: string): boolean {
 
 async function handleLogout() {
   emit("close");
+  clearUserRole();
   await supabase.auth.signOut();
   await navigateTo("/login");
 }
