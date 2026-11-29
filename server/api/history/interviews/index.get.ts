@@ -6,6 +6,7 @@ export default defineEventHandler(async (event) => {
     .from('interview_simulations')
     .select('id, target_role, difficulty, final_score, created_at, updated_at')
     .eq('user_id', userId)
+    .is('deleted_at', null)
     .order('created_at', { ascending: false })
 
   if (error) {

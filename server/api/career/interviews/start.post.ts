@@ -1,15 +1,24 @@
 import { requireUser } from '../../../utils/auth'
 import { getSupabaseClient } from '../../../utils/supabaseServer'
 import { GEMINI_PROMPT_INTERVIEW_START } from '../../../utils/prompts'
-import { fetchGemini, extractGeminiText, safeJsonParse, isRetryableError, geminiErrorMessage } from '../../../utils/geminiHelper'
+import {
+  fetchGemini,
+  extractGeminiText,
+  safeJsonParse,
+  isRetryableError,
+  geminiErrorMessage,
+} from '../../../utils/geminiHelper'
+import {
+  parseInterviewStartBody,
+  parseGeminiInterviewQuestions,
+  saveInterviewQuestions,
+  getThrownStatusCode,
+  type InterviewDifficulty,
+} from '../../../utils/interviewPersistence'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
-  const { role, difficulty } = await readBody(event)
-
-  if (!role || !difficulty) {
-    throw createError({ statusCode: 400, message: 'Role and difficulty are required' })
-  }
+  const { role, difficulty } = parseInterviewStartBody(await readBody(event))
 
   const apiKey = config.geminiApiKey
   if (!apiKey) {
@@ -29,10 +38,10 @@ export default defineEventHandler(async (event) => {
   }
 
   const userId = await requireUser(event)
+  const client = await getSupabaseClient(event)
   let interviewId: string | null = null
 
   try {
-    const client = await getSupabaseClient(event)
     const { data: newInterview, error: createErr } = await client
       .from('interview_simulations')
       .insert({
@@ -49,21 +58,21 @@ export default defineEventHandler(async (event) => {
     } else if (newInterview) {
       interviewId = newInterview.id
     }
-  } catch (dbErr) {
+  } catch (dbErr: unknown) {
     console.error('[Interview Start] DB connection error:', dbErr)
   }
 
-  const difficultyMap: Record<string, string> = {
+  const difficultyMap: Record<InterviewDifficulty, string> = {
     easy: 'mudah (pertanyaan dasar tentang motivasi, perkenalan diri, dan pengetahuan umum)',
     medium: 'sedang (pertanyaan situasional, teknis dasar, dan problem-solving ringan)',
     hard: 'sulit (pertanyaan teknis mendalam, studi kasus, dan behavioral questions kompleks)',
   }
 
-  const prompt = `${basePrompt}\n\nTopik/Posisi/Beasiswa: "${role}"\nTingkat kesulitan: ${difficultyMap[difficulty] || 'sedang'}\n\nKembalikan HANYA JSON array berisi tepat 5 string pertanyaan wawancara, tanpa teks lain.\nContoh format: ["Pertanyaan 1?", "Pertanyaan 2?", "Pertanyaan 3?", "Pertanyaan 4?", "Pertanyaan 5?"]`
+  const prompt = `${basePrompt}\n\nTopik/Posisi/Beasiswa: "${role}"\nTingkat kesulitan: ${difficultyMap[difficulty]}\n\nKembalikan HANYA JSON array berisi tepat 5 string pertanyaan wawancara, tanpa teks lain.\nContoh format: ["Pertanyaan 1?", "Pertanyaan 2?", "Pertanyaan 3?", "Pertanyaan 4?", "Pertanyaan 5?"]`
 
   const fullUrl = `${geminiUrl}/${geminiModel}:generateContent?key=${apiKey}`
 
-  const fallbackQuestions: Record<string, string[]> = {
+  const fallbackQuestions: Record<InterviewDifficulty, string[]> = {
     easy: [
       'Ceritakan tentang diri Anda dan mengapa Anda tertarik dengan posisi ini.',
       'Apa motivasi terbesar Anda dalam bekerja?',
@@ -87,48 +96,62 @@ export default defineEventHandler(async (event) => {
     ],
   }
 
+  async function returnWithFallback(): Promise<{
+    questions: string[]
+    interviewId: string | null
+    fallback: true
+  }> {
+    const questions = fallbackQuestions[difficulty]
+    if (interviewId) {
+      await saveInterviewQuestions(client, interviewId, userId, questions)
+    }
+    return { questions, interviewId, fallback: true }
+  }
+
   try {
-    const response = await fetchGemini(fullUrl, {
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.8,
-        topP: 0.9,
-        maxOutputTokens: 512,
-        response_mime_type: 'application/json',
+    const response = await fetchGemini(
+      fullUrl,
+      {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.8,
+          topP: 0.9,
+          maxOutputTokens: 512,
+          response_mime_type: 'application/json',
+        },
       },
-    }, {
-      maxRetries: 1,
-      retryDelayMs: 2000,
-      logLabel: 'Career Interview Start',
-    })
+      {
+        maxRetries: 1,
+        retryDelayMs: 2000,
+        logLabel: 'Career Interview Start',
+      },
+    )
 
     const text = extractGeminiText(response, 'Interview Start')
 
-    let questions: string[]
+    let rawQuestions: unknown
     try {
-      questions = safeJsonParse<string[]>(text, 'Interview Start')
-    } catch (parseErr) {
-      return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
+      rawQuestions = safeJsonParse<unknown>(text, 'Interview Start')
+    } catch {
+      return await returnWithFallback()
     }
 
-    if (!Array.isArray(questions) || questions.length === 0) {
-      return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
+    const validQuestions = parseGeminiInterviewQuestions(rawQuestions)
+    if (!validQuestions) {
+      return await returnWithFallback()
     }
 
-    const validQuestions = questions
-      .filter((q): q is string => typeof q === 'string' && q.trim().length > 0)
-      .slice(0, 5)
-
-    if (validQuestions.length === 0) {
-      return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
+    if (interviewId) {
+      await saveInterviewQuestions(client, interviewId, userId, validQuestions)
     }
 
     return { questions: validQuestions, interviewId }
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (isRetryableError(error)) {
-      return { questions: fallbackQuestions[difficulty] || fallbackQuestions.medium, interviewId, fallback: true }
+      return await returnWithFallback()
     }
-    if (error?.statusCode && error.statusCode !== 502) {
+    const statusCode = getThrownStatusCode(error)
+    if (statusCode && statusCode !== 502) {
       throw error
     }
     throw createError({
