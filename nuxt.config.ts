@@ -3,7 +3,11 @@ export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
 
-  modules: ["@nuxtjs/tailwindcss", "@nuxtjs/supabase", "@nuxt/icon"],
+  modules: ["@nuxtjs/tailwindcss", "@nuxtjs/supabase", "@nuxt/icon", "nuxt-zod"],
+
+  nuxtZod: {
+    zodVersion: "v4",
+  },
 
   supabase: {
     redirect: false,
