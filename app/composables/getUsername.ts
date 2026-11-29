@@ -4,13 +4,12 @@ export function useGetUsername() {
   const globalUserName = useState<string>('globalUserName', () => '')
 
   watchEffect(() => {
-    // Sinkronisasi nama pengguna dengan fallback bertingkat
-    // Ini berjalan reaktif dan tersimpan secara global tanpa hydration mismatch
     const fallbackName =
       profile.value?.username ||
       profile.value?.full_name ||
       user.value?.user_metadata?.username ||
       user.value?.user_metadata?.full_name ||
+      user.value?.email ||
       'Pengguna'
 
     globalUserName.value = fallbackName

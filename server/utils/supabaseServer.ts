@@ -6,17 +6,12 @@ import type { H3Event } from 'h3'
 /** UUID v4 regex for strict validation */
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/**
- * Validate that a value is a proper UUID string.
- */
+/** Validate that a value is a proper UUID string. */
 export function isValidUUID(val: unknown): val is string {
   return typeof val === 'string' && UUID_REGEX.test(val)
 }
 
-/**
- * Create a Supabase client using the public anon key.
- * This replaces the old service_role logic to avoid Netlify scanner issues.
- */
+/** Create a Supabase client using the public anon key. */
 export function useSupabaseAdmin() {
   const config = useRuntimeConfig()
   const supabaseUrl = config.public?.supabaseUrl || process.env.NUXT_PUBLIC_SUPABASE_URL || ''
@@ -41,9 +36,7 @@ export function useSupabaseAdmin() {
   })
 }
 
-/**
- * Extract Bearer token from the Authorization header, if present.
- */
+/** Extract Bearer token from the Authorization header. */
 function getBearerToken(event: H3Event): string | null {
   const authHeader = getHeader(event, 'authorization')
   if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -52,22 +45,7 @@ function getBearerToken(event: H3Event): string | null {
   return null
 }
 
-/**
- * Get the authenticated user ID from the request event.
- *
- * Strategy (with fallback for post-OAuth cookie sync issues):
- *  1. Try @nuxtjs/supabase's serverSupabaseUser (reads from cookies).
- *  2. If cookies fail, check for Authorization: Bearer <token> header.
- *     Verify the JWT via Supabase's auth.getUser(token) using the anon key.
- *
- * NOTE: The Bearer fallback uses the PUBLIC anon key (not service_role).
- * auth.getUser(token) verifies the JWT against Supabase's auth server
- * regardless of which project key initializes the client, so anon key works fine.
- * regardless of which project key initializes the client, so anon key works fine.
- * This avoids the "Invalid API key" error.
- *
- * Throws 401 if no authenticated user or invalid user ID.
- */
+/** Get the authenticated user ID from the request event. */
 export async function getUserIdFromEvent(event: H3Event): Promise<string> {
   // --- Attempt 1: Cookie-based auth (standard @nuxtjs/supabase flow) ---
   try {
@@ -118,14 +96,7 @@ export async function getUserIdFromEvent(event: H3Event): Promise<string> {
   })
 }
 
-/**
- * Get a typed Supabase client scoped to the current user's session.
- *
- * Strategy:
- *  1. Try @nuxtjs/supabase's serverSupabaseClient (cookie-based RLS).
- *  2. If a Bearer token was verified (stored in event context by getUserIdFromEvent),
- *     create a client authenticated with that token so RLS policies work correctly.
- */
+/** Get a typed Supabase client scoped to the current user's session. */
 export async function getSupabaseClient(event: H3Event) {
   // If Bearer token was verified and stored by getUserIdFromEvent, use it
   const bearerToken = event.context._supabaseBearerToken as string | undefined
@@ -154,10 +125,7 @@ export async function getSupabaseClient(event: H3Event) {
   return serverSupabaseClient<Database>(event)
 }
 
-/**
- * Validate and return a UUID from a route parameter.
- * Throws 400 if the value is missing or not a valid UUID.
- */
+/** Validate and return a UUID from a route parameter. */
 export function validateRouteUUID(event: H3Event, paramName: string): string {
   const value = getRouterParam(event, paramName)
 

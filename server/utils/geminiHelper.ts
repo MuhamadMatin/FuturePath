@@ -1,8 +1,4 @@
-/**
- * Shared Gemini API helper utilities.
- * Provides retry logic for 429 rate limits, safe JSON parsing,
- * and consistent error handling across all Gemini server routes.
- */
+/** Shared Gemini API helper utilities. */
 
 interface GeminiFetchOptions {
   /** Max retries on 429 rate limit (default: 1) */
@@ -20,10 +16,7 @@ interface GeminiRequestBody {
   safetySettings?: Array<{ category: string; threshold: string }>
 }
 
-/**
- * Fetch from Gemini API with automatic retry on 429 rate limit.
- * Returns the raw Gemini response object.
- */
+/** Fetch from Gemini API with automatic retry. */
 export async function fetchGemini(
   fullUrl: string,
   body: GeminiRequestBody,
@@ -64,10 +57,7 @@ export async function fetchGemini(
   throw lastError
 }
 
-/**
- * Extract the text content from a Gemini API response.
- * Throws descriptive errors for safety blocks, empty responses, etc.
- */
+/** Extract text content from a Gemini API response. */
 export function extractGeminiText(response: any, logLabel = 'Gemini'): string {
   const candidate = response?.candidates?.[0]
 
@@ -90,10 +80,7 @@ export function extractGeminiText(response: any, logLabel = 'Gemini'): string {
   return text
 }
 
-/**
- * Safely parse JSON from Gemini response text.
- * Handles markdown code fences and attempts to repair truncated JSON.
- */
+/** Safely parse JSON from Gemini response text. */
 export function safeJsonParse<T = any>(rawText: string, logLabel = 'Gemini'): T {
   // 1. Clean markdown code fences
   let text = rawText
@@ -207,31 +194,23 @@ export function safeJsonParse<T = any>(rawText: string, logLabel = 'Gemini'): T 
   throw new Error('Gemini response is not valid JSON and could not be repaired')
 }
 
-/**
- * Extract HTTP status code from various error shapes.
- */
+/** Extract HTTP status code from various error shapes. */
 export function getErrorStatus(error: any): number | undefined {
   return error?.statusCode || error?.status || error?.data?.error?.code
 }
 
-/**
- * Check if a caught error is a 429 rate limit error.
- */
+/** Check if a caught error is a 429 rate limit error. */
 export function isRateLimitError(error: any): boolean {
   return getErrorStatus(error) === 429
 }
 
-/**
- * Check if a caught error is a retryable server error (429, 503, 500).
- */
+/** Check if a caught error is a retryable server error. */
 export function isRetryableError(error: any): boolean {
   const status = getErrorStatus(error)
   return status === 429 || status === 503 || status === 500
 }
 
-/**
- * Create a user-friendly error message for Gemini API failures.
- */
+/** Create a user-friendly error message for Gemini API failures. */
 export function geminiErrorMessage(error: any): string {
   const status = getErrorStatus(error)
   if (status === 429) {

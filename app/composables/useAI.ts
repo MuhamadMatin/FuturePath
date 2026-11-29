@@ -9,11 +9,34 @@ export function useAIConsultation(endpoint: string) {
   const messages = ref<ChatMessage[]>([])
   const userInput = ref('')
   const loading = ref(false)
+  const resumeLoading = ref(false)
   const errorMessage = ref<string | null>(null)
   const textareaRef = ref<HTMLTextAreaElement>()
   const consultationId = ref<string | null>(null)
   
   const { authFetch } = useAuthFetch()
+
+  /** Load an existing consultation session by ID from the database. */
+  async function loadExistingSession(existingId: string) {
+    resumeLoading.value = true
+    try {
+      const data = await authFetch<{ id: string; messages: Array<{ role: string; content: string }> }>(
+        `/api/history/consultations/${existingId}`
+      )
+
+      if (data?.id && data.messages?.length > 0) {
+        consultationId.value = data.id
+        messages.value = data.messages.map((m) => ({
+          role: m.role === 'assistant' ? 'assistant' : 'user',
+          content: m.content,
+        }))
+      }
+    } catch (err) {
+      console.error('[useAIConsultation] Failed to load session:', err)
+    } finally {
+      resumeLoading.value = false
+    }
+  }
 
   function handlePromptSelect(text: string) {
     userInput.value = text
@@ -82,12 +105,14 @@ export function useAIConsultation(endpoint: string) {
     messages,
     userInput,
     loading,
+    resumeLoading,
     errorMessage,
     textareaRef,
     consultationId,
     handlePromptSelect,
     sendMessage,
-    autoResize
+    autoResize,
+    loadExistingSession,
   }
 }
 
@@ -108,6 +133,7 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
 
   const startingInterview = ref(false)
   const evaluating = ref(false)
+  const isError = ref(false)
   const interviewId = ref<string | null>(null)
   const errorMessage = ref<string | null>(null)
 
@@ -137,6 +163,7 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
   async function startInterview() {
     startingInterview.value = true
     errorMessage.value = null
+    isError.value = false
     try {
       const data = await authFetch<{ questions: string[]; interviewId: string | null }>(startEndpoint, {
         method: 'POST',
@@ -152,6 +179,9 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
         interviewId.value = data.interviewId || null
         stage.value = 'interview'
         startTimer()
+      } else {
+        errorMessage.value = 'Gagal mendapatkan pertanyaan. Silakan coba lagi.'
+        isError.value = true
       }
     } catch (err: any) {
       console.error('Failed to start interview:', err)
@@ -165,15 +195,22 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
       } else {
         errorMessage.value = 'Gagal memulai wawancara. Silakan coba lagi.'
       }
+      isError.value = true
     } finally {
       startingInterview.value = false
     }
   }
 
   async function submitInterview() {
+    // Guard against double submission
+    if (evaluating.value) return
+    
     if (timerInterval) clearInterval(timerInterval)
     evaluating.value = true
     errorMessage.value = null
+    isError.value = false
+    stage.value = 'results'
+    
     try {
       const data = await authFetch<EvaluationResult>(evaluateEndpoint, {
         method: 'POST',
@@ -184,9 +221,15 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
           interviewId: interviewId.value 
         },
       })
-      if (data) { 
-        results.value = data; 
-        stage.value = 'results' 
+      
+      if (data && data.overallScore !== undefined && data.feedback) { 
+        results.value = data
+        isError.value = false
+      } else {
+        // Data returned but malformed
+        console.error('Evaluation returned invalid data:', data)
+        errorMessage.value = 'Hasil evaluasi tidak lengkap. Silakan coba lagi.'
+        isError.value = true
       }
     } catch (err: any) {
       console.error('Failed to evaluate:', err)
@@ -198,9 +241,17 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
       } else {
         errorMessage.value = 'Gagal mengevaluasi jawaban. Silakan coba lagi.'
       }
+      isError.value = true
     } finally {
       evaluating.value = false
     }
+  }
+
+  /** Retry evaluation after a failure, without resetting the interview. */
+  async function retryEvaluation() {
+    isError.value = false
+    errorMessage.value = null
+    await submitInterview()
   }
 
   function resetInterview() { 
@@ -213,6 +264,8 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
     results.value = null; 
     timeLeft.value = 180; 
     interviewId.value = null; 
+    isError.value = false;
+    errorMessage.value = null;
     if (timerInterval) clearInterval(timerInterval) 
   }
 
@@ -228,11 +281,14 @@ export function useAIInterview(startEndpoint: string, evaluateEndpoint: string) 
     timeLeft,
     startingInterview,
     evaluating,
+    isError,
     interviewId,
     errorMessage,
     allAnswered,
     startInterview,
     submitInterview,
+    retryEvaluation,
     resetInterview
   }
 }
+
