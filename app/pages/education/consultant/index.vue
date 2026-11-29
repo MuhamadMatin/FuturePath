@@ -28,7 +28,13 @@ const {
   loading,
   textareaRef,
   consultationId,
+  isAiPaused,
+  sessionUrgency,
+  escalatedToBk,
+  escalating,
+  escalationMessage,
   sendMessage,
+  escalateToBk,
   autoResize,
 } = useAIConsultation("/api/education/consultations");
 
@@ -36,13 +42,14 @@ const { userName } = useGetUsername();
 const { educations, fetchProfile } = useProfile();
 
 const chatEndRef = ref<HTMLElement>();
+const bkNoticeVisible = ref(false);
 const activeConsultationId = useState<string | null>(
   "active-consultation-id",
   () => null,
 );
-const bkNoticeVisible = useState<boolean>(
-  "consultation-bk-notice",
-  () => false,
+const consultationEscalationTrigger = useState<number>(
+  "consultation-escalation-trigger",
+  () => 0,
 );
 
 const quickPrompts: QuickPromptItem[] = [
@@ -101,8 +108,13 @@ function isGuruBkMessage(role: string): boolean {
   return role === "guru_bk";
 }
 
-function handleRequestBk() {
-  bkNoticeVisible.value = true;
+async function handleRequestBk() {
+  const result = await escalateToBk(
+    "Permintaan validasi pilihan jurusan/studi lanjut bersama Guru BK.",
+  );
+  if (result.message) {
+    bkNoticeVisible.value = true;
+  }
 }
 
 function handleDraftPrompt(prompt: string) {
@@ -123,6 +135,18 @@ watch(
   },
   { immediate: true },
 );
+
+watch(consultationEscalationTrigger, (count, prev) => {
+  if (count > prev) {
+    void handleRequestBk();
+  }
+});
+
+watch(escalationMessage, (msg) => {
+  if (msg) {
+    bkNoticeVisible.value = true;
+  }
+});
 
 watch(
   () => messages.value.length,
@@ -190,32 +214,67 @@ onBeforeUnmount(() => {
 
         <button
           type="button"
-          class="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white border border-neutral-900 rounded-md text-xs sm:text-sm font-medium shadow-brutal-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all shrink-0"
+          :disabled="escalating"
+          class="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white border border-neutral-900 rounded-md text-xs sm:text-sm font-medium shadow-brutal-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all shrink-0 disabled:opacity-60"
           @click="handleRequestBk"
         >
           <Icon
-            name="lucide:user-check"
-            class="w-4 h-4 text-emerald-200 shrink-0"
+            :name="escalating ? 'lucide:loader-2' : 'lucide:user-check'"
+            :class="[
+              'w-4 h-4 text-emerald-200 shrink-0',
+              escalating ? 'animate-spin' : '',
+            ]"
           />
-          <span>Hubungkan ke Guru BK</span>
+          <span>
+            {{
+              escalating
+                ? "Menghubungkan..."
+                : escalatedToBk
+                  ? "Terhubung ke Guru BK"
+                  : "Hubungkan ke Guru BK"
+            }}
+          </span>
         </button>
       </div>
     </header>
 
+    <!-- Live Guru BK Takeover Banner (`is_ai_paused === true`) -->
+    <div
+      v-if="isAiPaused"
+      role="status"
+      class="bg-emerald-100 border-2 border-neutral-900 rounded-md p-3.5 shadow-brutal-sm flex items-start gap-2.5"
+    >
+      <Icon
+        name="lucide:badge-check"
+        class="w-4 h-4 text-emerald-900 shrink-0 mt-0.5"
+      />
+      <div class="space-y-0.5 text-xs sm:text-sm text-emerald-950">
+        <p class="font-mono text-xs font-semibold uppercase text-emerald-900">
+          AI Dijeda • Sesi Diambil Alih Langsung oleh Guru BK
+        </p>
+        <p class="leading-relaxed">
+          Pesan yang kamu kirim akan langsung diteruskan ke Guru BK sekolahmu
+          tanpa balasan otomatis AI.
+        </p>
+      </div>
+    </div>
+
     <!-- Inline Guru BK Escalation Confirmation Notice -->
     <div
-      v-if="bkNoticeVisible"
+      v-if="bkNoticeVisible && escalationMessage"
+      role="status"
       class="bg-emerald-50 border border-neutral-900 rounded-md p-3.5 shadow-brutal-sm flex items-start justify-between gap-3"
     >
       <div class="space-y-1 text-xs sm:text-sm text-emerald-950">
         <p class="font-mono text-xs font-semibold uppercase text-emerald-900">
-          Permintaan Pendampingan Guru BK Dicatat
+          {{
+            sessionUrgency === "high"
+              ? "Eskalasi Prioritas ke Guru BK"
+              : "Status Pendampingan Guru BK"
+          }}
         </p>
         <p class="font-normal leading-relaxed">
-          Simpan transkrip konsultasi ini dan tunjukkan kepada Guru BK sekolahmu
-          untuk validasi resmi pilihan jurusan, pemetaan PTN/Politeknik, atau
-          berkas KIP-Kuliah. Jika membutuhkan dukungan mendesak, hubungi layanan
-          SAPA KemenPPPA <strong>129</strong>.
+          {{ escalationMessage }}
         </p>
       </div>
       <button
@@ -239,7 +298,7 @@ onBeforeUnmount(() => {
         <p
           class="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-neutral-500"
         >
-          Halo {{ userName }} • Konsultasi Karir AI
+          Halo {{ userName }} • Konsultasi Pendidikan AI
         </p>
         <h2
           class="text-2xl sm:text-3xl md:text-4xl font-light tracking-tight text-neutral-900 leading-snug"
