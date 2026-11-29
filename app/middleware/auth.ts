@@ -10,12 +10,13 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return navigateTo('/dashboard')
   }
 
-  // For protected routes, verify session validity
+  // For protected routes, verify session presence
   if (!isPublicRoute && !user.value) {
     // Only trigger modal if user was previously logged in (not a fresh visit)
     if (import.meta.client) {
-      const hasSessionHistory = localStorage.getItem('futurepath-theme') !== null
-        || sessionStorage.length > 0
+      const hasSessionHistory =
+        localStorage.getItem('futurepath-theme') !== null ||
+        sessionStorage.length > 0
       if (hasSessionHistory) {
         const { isSessionExpired } = useSessionGuard()
         isSessionExpired.value = true
@@ -25,13 +26,27 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return navigateTo('/login')
   }
 
-  // For authenticated users on protected routes, verify token is still valid
+  // For authenticated users on protected routes, avoid blocking every route switch
   if (!isPublicRoute && user.value && import.meta.client) {
-    const { checkSession } = useSessionGuard()
-    const isValid = await checkSession()
-    if (!isValid) {
-      // Modal will be shown by the session guard
-      return false
+    const {
+      isTokenExpiredLocally,
+      isSessionFresh,
+      checkSession,
+      verifySessionInBackground,
+    } = useSessionGuard()
+
+    // Only block navigation when the cached token is already known to be expired
+    if (isTokenExpiredLocally()) {
+      const isValid = await checkSession()
+      if (!isValid) {
+        return false
+      }
+      return
+    }
+
+    // Re-verify periodically in the background without delaying page transition
+    if (!isSessionFresh()) {
+      verifySessionInBackground()
     }
   }
 })
