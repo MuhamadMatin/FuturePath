@@ -252,11 +252,6 @@ function handleRetry() {
       </div>
     </main>
 
-    <!-- Minimal Footer Note -->
-    <footer class="py-4 px-4 text-center border-t border-neutral-300 bg-white">
-      <p class="font-mono text-xs text-neutral-500">
-        FuturePath • Bimbingan Karir &amp; Konseling Siswa SMA/SMK
-      </p>
-    </footer>
+    <Footer />
   </div>
 </template>
