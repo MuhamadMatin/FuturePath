@@ -94,7 +94,18 @@ const isProfileIncomplete = computed(
 
 const quickActions: QuickActionItem[] = [
   {
-    index: "MODUL 01 • KARIR",
+    index: "MODUL 01 • CURHAT",
+    to: "/curhat",
+    tag: "RUANG AMAN",
+    title: "Ruang Curhat AI + BK",
+    description:
+      "Ceritakan tekanan akademik atau kebingungan masa depan dengan respons empatik sementara AI dan eskalasi 1-klik ke Guru BK.",
+    cta: "Buka Ruang Curhat",
+    icon: "lucide:heart-handshake",
+    primary: true,
+  },
+  {
+    index: "MODUL 02 • KARIR",
     to: "/career/consultant",
     tag: "AI + BK",
     title: "Konsultasi Karir AI",
@@ -102,10 +113,9 @@ const quickActions: QuickActionItem[] = [
       "Diskusikan arah karir setelah lulus, prospek kerja sesuai jurusan, serta strategi menyusun CV dan portofolio.",
     cta: "Mulai Konsultasi Karir",
     icon: "lucide:briefcase",
-    primary: true,
   },
   {
-    index: "MODUL 02 • PENDIDIKAN",
+    index: "MODUL 03 • PENDIDIKAN",
     to: "/education/consultant",
     tag: "STUDI LANJUT",
     title: "Konsultasi Pendidikan",
@@ -115,7 +125,7 @@ const quickActions: QuickActionItem[] = [
     icon: "lucide:graduation-cap",
   },
   {
-    index: "MODUL 03 • WAWANCARA",
+    index: "MODUL 04 • WAWANCARA",
     to: "/career/interview",
     tag: "METODE STAR",
     title: "Simulasi Wawancara Kerja",
@@ -123,16 +133,6 @@ const quickActions: QuickActionItem[] = [
       "Latihan menjawab pertanyaan HRD dan teknis sesuai posisi target lengkap dengan skor dan evaluasi AI.",
     cta: "Mulai Wawancara Kerja",
     icon: "lucide:mic",
-  },
-  {
-    index: "MODUL 04 • BEASISWA",
-    to: "/education/interview",
-    tag: "SELEKSI",
-    title: "Wawancara Beasiswa",
-    description:
-      "Persiapkan seleksi beasiswa KIP-Kuliah, Djarum, dan beasiswa lainnya dengan pertanyaan motivasi terarah.",
-    cta: "Mulai Latihan Beasiswa",
-    icon: "lucide:award",
   },
 ];
 
