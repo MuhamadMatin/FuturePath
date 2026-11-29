@@ -57,6 +57,12 @@ const navGroups: NavGroup[] = [
         icon: "lucide:layout-dashboard",
       },
       {
+        to: "/curhat",
+        label: "Ruang Curhat",
+        shortLabel: "Curhat",
+        icon: "lucide:heart-handshake",
+      },
+      {
         to: "/career/consultant",
         label: "Konsultasi Karir",
         shortLabel: "Karir",
@@ -116,16 +122,16 @@ const mobileBottomItems: NavItem[] = [
     icon: "lucide:home",
   },
   {
+    to: "/curhat",
+    label: "Curhat",
+    shortLabel: "Curhat",
+    icon: "lucide:heart-handshake",
+  },
+  {
     to: "/career/consultant",
     label: "Karir",
     shortLabel: "Karir",
     icon: "lucide:briefcase",
-  },
-  {
-    to: "/education/consultant",
-    label: "Studi",
-    shortLabel: "Studi",
-    icon: "lucide:graduation-cap",
   },
   {
     to: "/career/interview",
@@ -138,6 +144,9 @@ const mobileBottomItems: NavItem[] = [
 function isActive(path: string): boolean {
   if (path === "/dashboard") {
     return route.path === "/dashboard";
+  }
+  if (path === "/curhat") {
+    return route.path === "/curhat";
   }
   if (path.endsWith("/history")) {
     return route.path.startsWith(path);

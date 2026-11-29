@@ -1,30 +1,31 @@
 <script setup lang="ts">
 const sidebarOpen = ref(false);
 const route = useRoute();
-const user = useSupabaseUser();
-const { userName } = useGetUsername();
-
-const userInitial = computed(() =>
-  (userName.value || "S").charAt(0).toUpperCase(),
-);
-const userAvatar = computed(() => {
-  const metadata = user.value?.user_metadata as
-    | Record<string, unknown>
-    | undefined;
-  return typeof metadata?.avatar_url === "string" ? metadata.avatar_url : "";
-});
 
 const activeConsultationId = useState<string | null>(
   "active-consultation-id",
   () => null,
 );
-const consultationBkNotice = useState<boolean>(
-  "consultation-bk-notice",
+const activeConsultationStatus = useState<string>(
+  "active-consultation-status",
+  () => "ai_draft",
+);
+const activeConsultationAiPaused = useState<boolean>(
+  "active-consultation-ai-paused",
   () => false,
+);
+const consultationEscalating = useState<boolean>(
+  "consultation-escalating",
+  () => false,
+);
+const consultationEscalationTrigger = useState<number>(
+  "consultation-escalation-trigger",
+  () => 0,
 );
 
 const isConsultationChatPage = computed(() => {
   return (
+    route.path === "/curhat" ||
     route.path === "/career/consultant" ||
     route.path === "/education/consultant" ||
     route.path.startsWith("/career/consultant/history/") ||
@@ -40,17 +41,47 @@ const consultationHistoryPath = computed(() => {
 });
 
 const consultationSessionLabel = computed(() => {
-  const domain = route.path.startsWith("/education/consultant")
-    ? "KONSULTASI PENDIDIKAN"
-    : "KONSULTASI KARIR";
+  const domain =
+    route.path === "/curhat"
+      ? "RUANG CURHAT AI + BK"
+      : route.path.startsWith("/education/consultant")
+        ? "KONSULTASI PENDIDIKAN"
+        : "KONSULTASI KARIR";
   if (activeConsultationId.value) {
     return `${activeConsultationId.value.slice(0, 6).toUpperCase()} • ${domain}`;
   }
-  return `${domain}`;
+  return domain;
+});
+
+const navbarBkButtonLabel = computed(() => {
+  if (consultationEscalating.value) return "Menghubungkan...";
+  if (
+    activeConsultationAiPaused.value ||
+    activeConsultationStatus.value === "bk_takeover"
+  ) {
+    return "Didampingi Guru BK";
+  }
+  if (activeConsultationStatus.value === "pending_bk") {
+    return "Menunggu Guru BK";
+  }
+  if (activeConsultationStatus.value === "verified_bk") {
+    return "Diverifikasi BK";
+  }
+  return "Hubungkan ke Guru BK";
+});
+
+const isNavbarBkEscalated = computed(() => {
+  return (
+    activeConsultationAiPaused.value ||
+    activeConsultationStatus.value === "pending_bk" ||
+    activeConsultationStatus.value === "bk_takeover" ||
+    activeConsultationStatus.value === "verified_bk"
+  );
 });
 
 function handleNavbarRequestBk() {
-  consultationBkNotice.value = true;
+  if (consultationEscalating.value) return;
+  consultationEscalationTrigger.value += 1;
 }
 
 const activeSectionLabel = computed(() => {
@@ -58,6 +89,7 @@ const activeSectionLabel = computed(() => {
   if (path === "/dashboard") return "DASHBOARD SISWA";
   if (path.startsWith("/dashboard/profile"))
     return "PROFIL SAYA & GROUNDING AI";
+  if (path === "/curhat") return "RUANG CURHAT AI + BK";
   if (path.startsWith("/career/consultant/history"))
     return "RIWAYAT KONSULTASI KARIR";
   if (path.startsWith("/career/consultant")) return "KONSULTASI KARIR AI";
@@ -141,14 +173,30 @@ const activeSectionLabel = computed(() => {
 
             <button
               type="button"
-              class="inline-flex items-center justify-center gap-1.5 h-9 px-3 bg-neutral-900 hover:bg-neutral-800 text-white border border-neutral-900 rounded text-xs font-medium shadow-brutal-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all whitespace-nowrap shrink-0"
+              :disabled="consultationEscalating"
+              :class="[
+                'inline-flex items-center justify-center gap-1.5 h-9 px-3 border border-neutral-900 rounded text-xs font-medium active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all whitespace-nowrap shrink-0 disabled:opacity-60',
+                isNavbarBkEscalated
+                  ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950 shadow-brutal-sm'
+                  : 'bg-neutral-900 hover:bg-neutral-800 text-white shadow-brutal-accent',
+              ]"
               @click="handleNavbarRequestBk"
             >
               <Icon
-                name="lucide:user-check"
-                class="w-4 h-4 text-emerald-200 shrink-0"
+                :name="
+                  consultationEscalating
+                    ? 'lucide:loader-2'
+                    : isNavbarBkEscalated
+                      ? 'lucide:badge-check'
+                      : 'lucide:user-check'
+                "
+                :class="[
+                  'w-4 h-4 shrink-0',
+                  consultationEscalating ? 'animate-spin' : '',
+                  isNavbarBkEscalated ? 'text-emerald-800' : 'text-emerald-200',
+                ]"
               />
-              <span>Hubungkan ke Guru BK</span>
+              <span>{{ navbarBkButtonLabel }}</span>
             </button>
           </div>
         </div>
