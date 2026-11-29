@@ -1,8 +1,15 @@
 import { ref, reactive, computed, onUnmounted, watch } from 'vue'
 
 export interface ChatMessage {
-  role: 'user' | 'assistant'
+  role: 'user' | 'assistant' | 'guru_bk'
   content: string
+}
+
+export interface LoadedConsultationMeta {
+  id: string
+  title: string
+  status?: string
+  created_at: string
 }
 
 export function useAIConsultation(endpoint: string) {
@@ -17,22 +24,41 @@ export function useAIConsultation(endpoint: string) {
   const { authFetch } = useAuthFetch()
 
   /** Load an existing consultation session by ID from the database. */
-  async function loadExistingSession(existingId: string) {
+  async function loadExistingSession(existingId: string): Promise<LoadedConsultationMeta | null> {
     resumeLoading.value = true
+    errorMessage.value = null
     try {
-      const data = await authFetch<{ id: string; messages: Array<{ role: string; content: string }> }>(
-        `/api/history/consultations/${existingId}`
-      )
+      const data = await authFetch<{
+        id: string
+        title: string
+        status?: string
+        created_at: string
+        messages: Array<{ role: string; content: string }>
+      }>(`/api/history/consultations/${existingId}`)
 
-      if (data?.id && data.messages?.length > 0) {
+      if (data?.id) {
         consultationId.value = data.id
-        messages.value = data.messages.map((m) => ({
-          role: m.role === 'assistant' ? 'assistant' : 'user',
+        messages.value = (data.messages || []).map((m) => ({
+          role:
+            m.role === 'guru_bk'
+              ? 'guru_bk'
+              : m.role === 'assistant'
+                ? 'assistant'
+                : 'user',
           content: m.content,
         }))
+        return {
+          id: data.id,
+          title: data.title,
+          status: data.status,
+          created_at: data.created_at,
+        }
       }
+      return null
     } catch (err) {
       console.error('[useAIConsultation] Failed to load session:', err)
+      errorMessage.value = 'Gagal memuat riwayat percakapan.'
+      return null
     } finally {
       resumeLoading.value = false
     }
