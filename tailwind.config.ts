@@ -12,9 +12,14 @@ export default <Config>{
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
+        canvas: '#FAF9F6',
+        surface: '#FFFFFF',
+        subtle: '#F3F2EE',
+        ink: '#171717',
         brand: {
           50: '#eff6ff',
           100: '#dbeafe',
@@ -34,6 +39,11 @@ export default <Config>{
           border: '#2e2e2e',
           hover: '#2a2a2a',
         },
+      },
+      boxShadow: {
+        'brutal-sm': '2px 2px 0px 0px #171717',
+        brutal: '3px 3px 0px 0px #171717',
+        'brutal-accent': '3px 3px 0px 0px #0284C7',
       },
       animation: {
         'fade-in': 'fadeIn 0.6s ease-out forwards',
