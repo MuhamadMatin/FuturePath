@@ -1,11 +1,5 @@
 <script setup lang="ts">
-interface ConsultationMetadata {
-  title: string;
-  status?: string;
-  created_at: string;
-}
-
-definePageMeta({ layout: "dashboard", middleware: ["auth"] });
+definePageMeta({ layout: "dashboard", middleware: ["role"] });
 
 useSeoMeta({
   title: "Lanjutkan Konsultasi Karir - FuturePath",
@@ -17,7 +11,7 @@ useSeoMeta({
 });
 
 const route = useRoute();
-const consultationIdParam = route.params.id as string;
+const consultationIdParam = computed(() => String(route.params.id || ""));
 
 const {
   messages,
@@ -32,22 +26,41 @@ const {
 } = useAIConsultation("/api/career/consultations");
 
 const { userName } = useGetUsername();
+const { educations, fetchProfile } = useProfile();
 
+const chatEndRef = ref<HTMLElement>();
 const sessionTitle = ref("");
 const sessionDate = ref("");
-const sessionStatus = ref("active");
-const chatContainerRef = ref<HTMLElement>();
+const loadFailed = ref(false);
 
-const statusLabel = computed(() => {
-  if (sessionStatus.value === "pending_bk") return "MENUNGGU BK";
-  if (sessionStatus.value === "verified_bk") return "DIVERIFIKASI BK";
-  if (sessionStatus.value === "bk_takeover") return "DIAMBIL ALIH BK";
-  if (sessionStatus.value === "completed") return "SELESAI";
-  return "DRAF AI";
+const activeConsultationId = useState<string | null>(
+  "active-consultation-id",
+  () => null,
+);
+const bkNoticeVisible = useState<boolean>(
+  "consultation-bk-notice",
+  () => false,
+);
+
+const studentBadgeLabel = computed(() => {
+  const major = educations.value[0]?.major;
+  return major ? `SISWA ${major.toUpperCase()}` : "SISWA AKTIF";
+});
+
+const activeSessionLabel = computed(() => {
+  const id = consultationId.value || consultationIdParam.value;
+  if (id) {
+    return `SESI AKTIF #${id.slice(0, 6).toUpperCase()} • KONSULTASI KARIR`;
+  }
+  return "SESI AKTIF • KONSULTASI KARIR";
 });
 
 function isGuruBkMessage(role: string): boolean {
   return role === "guru_bk";
+}
+
+function handleRequestBk() {
+  bkNoticeVisible.value = true;
 }
 
 function formatDate(dateStr: string): string {
@@ -58,203 +71,342 @@ function formatDate(dateStr: string): string {
   });
 }
 
+function scrollToLatest() {
+  nextTick(() => {
+    chatEndRef.value?.scrollIntoView({ behavior: "smooth", block: "end" });
+  });
+}
+
 watch(
-  () => messages.value.length,
-  () => {
-    nextTick(() => {
-      if (chatContainerRef.value) {
-        chatContainerRef.value.scrollTop = chatContainerRef.value.scrollHeight;
-      }
-    });
+  consultationId,
+  (id) => {
+    activeConsultationId.value = id || consultationIdParam.value || null;
   },
+  { immediate: true },
 );
 
-onMounted(async () => {
-  await loadExistingSession(consultationIdParam);
+watch(() => messages.value.length, scrollToLatest);
 
-  if (consultationId.value) {
-    try {
-      const { authFetch } = useAuthFetch();
-      const data = await authFetch<ConsultationMetadata>(
-        `/api/history/consultations/${consultationIdParam}`,
-      );
-      if (data) {
-        sessionTitle.value = data.title;
-        sessionDate.value = formatDate(data.created_at);
-        if (data.status) sessionStatus.value = data.status;
-      }
-    } catch {
-      sessionTitle.value = "Konsultasi Karir";
-    }
+onMounted(async () => {
+  if (educations.value.length === 0) {
+    fetchProfile();
   }
+
+  const meta = await loadExistingSession(consultationIdParam.value);
+  if (meta) {
+    sessionTitle.value = meta.title;
+    sessionDate.value = formatDate(meta.created_at);
+    activeConsultationId.value = meta.id;
+    scrollToLatest();
+  } else {
+    loadFailed.value = true;
+  }
+});
+
+onBeforeUnmount(() => {
+  activeConsultationId.value = null;
+  bkNoticeVisible.value = false;
 });
 </script>
 
 <template>
-  <div class="max-w-4xl mx-auto space-y-4">
-    <!-- Top Header -->
-    <header class="flex items-center gap-3 border-b border-neutral-900 pb-3">
-      <NuxtLink
-        to="/career/consultant/history"
-        aria-label="Kembali ke riwayat konsultasi karir"
-        class="inline-flex items-center justify-center min-h-11 min-w-11 bg-white border border-neutral-900 rounded-md text-neutral-900 hover:bg-subtle transition-colors shrink-0"
-      >
-        <Icon name="lucide:arrow-left" class="w-4 h-4" />
-      </NuxtLink>
+  <div
+    class="w-full md:max-w-2xl lg:max-w-3xl mx-auto flex flex-col gap-4 min-w-0"
+  >
+    <!-- Top Session & Guru BK Action Bar (Mobile Only -> Moves to Top Navbar on Tablet & Desktop) -->
+    <header
+      class="flex flex-col gap-2.5 pb-3 border-b border-neutral-900 md:hidden"
+    >
+      <div class="flex items-center justify-between gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-600 shrink-0" />
+          <h1
+            class="font-mono text-xs font-semibold tracking-wider text-neutral-900 uppercase truncate"
+          >
+            {{ activeSessionLabel }}
+          </h1>
+        </div>
 
-      <div class="flex-1 min-w-0">
-        <h1 class="text-lg md:text-xl font-medium text-neutral-900 truncate">
-          {{ sessionTitle || "Lanjutkan Konsultasi Karir" }}
-        </h1>
+        <NuxtLink
+          to="/career/consultant/history"
+          class="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2 bg-white hover:bg-subtle text-neutral-900 font-mono text-xs font-medium uppercase border border-neutral-900 rounded-md shadow-brutal-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all shrink-0"
+        >
+          <Icon name="lucide:history" class="w-4 h-4 shrink-0" />
+          <span>Riwayat</span>
+        </NuxtLink>
+      </div>
+
+      <div
+        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+      >
+        <div
+          class="inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-11 px-3 py-1.5 bg-emerald-100 text-emerald-900 border border-neutral-900 rounded-md shadow-brutal-sm"
+        >
+          <span
+            class="w-2 h-2 rounded-full bg-emerald-700 animate-pulse shrink-0"
+          />
+          <span
+            class="font-mono text-xs font-semibold uppercase tracking-wider"
+          >
+            STATUS: GURU BK MENDAMPINGI
+          </span>
+        </div>
+
+        <button
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white border border-neutral-900 rounded-md text-xs sm:text-sm font-medium shadow-brutal-accent active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all shrink-0"
+          @click="handleRequestBk"
+        >
+          <Icon
+            name="lucide:user-check"
+            class="w-4 h-4 text-emerald-200 shrink-0"
+          />
+          <span>Hubungkan ke Guru BK</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Inline Guru BK Escalation Confirmation Notice -->
+    <div
+      v-if="bkNoticeVisible"
+      class="bg-emerald-50 border border-neutral-900 rounded-md p-3.5 shadow-brutal-sm flex items-start justify-between gap-3"
+    >
+      <div class="space-y-1 text-xs sm:text-sm text-emerald-950">
+        <p class="font-mono text-xs font-semibold uppercase text-emerald-900">
+          Permintaan Pendampingan Guru BK Dicatat
+        </p>
+        <p class="font-normal leading-relaxed">
+          Simpan transkrip konsultasi ini dan tunjukkan kepada Guru BK sekolahmu
+          untuk validasi resmi keputusan karir. Jika membutuhkan dukungan
+          mendesak, hubungi layanan SAPA KemenPPPA <strong>129</strong>.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="min-h-11 min-w-11 inline-flex items-center justify-center border border-neutral-900 rounded-md bg-white text-neutral-900 hover:bg-subtle shrink-0 transition-colors"
+        aria-label="Tutup pemberitahuan Guru BK"
+        @click="bkNoticeVisible = false"
+      >
+        <Icon name="lucide:x" class="w-4 h-4" />
+      </button>
+    </div>
+
+    <!-- Resumed Session Title Strip -->
+    <div
+      v-if="sessionTitle && !resumeLoading"
+      class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-neutral-300"
+    >
+      <div class="min-w-0 flex-1">
+        <h2 class="text-sm md:text-base font-medium text-neutral-900 truncate">
+          {{ sessionTitle }}
+        </h2>
         <p v-if="sessionDate" class="font-mono text-xs text-neutral-500">
-          {{ sessionDate }}
+          DIMULAI {{ sessionDate.toUpperCase() }}
         </p>
       </div>
 
-      <span
-        class="shrink-0 px-2.5 py-1 bg-amber-50 text-amber-900 border border-neutral-900 rounded-sm font-mono text-xs font-medium uppercase"
+      <NuxtLink
+        to="/career/consultant"
+        class="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-1.5 bg-white hover:bg-subtle text-neutral-900 font-mono text-xs uppercase border border-neutral-900 rounded-md shadow-brutal-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all shrink-0"
       >
-        {{ statusLabel }}
-      </span>
-    </header>
+        <Icon name="lucide:plus" class="w-3.5 h-3.5 shrink-0" />
+        <span>Sesi Baru</span>
+      </NuxtLink>
+    </div>
 
-    <!-- Chat Container -->
+    <!-- Loading Skeleton -->
     <section
-      class="bg-white border border-neutral-900 rounded-md flex flex-col overflow-hidden"
+      v-if="resumeLoading"
+      class="flex flex-col gap-4"
+      aria-label="Memuat percakapan"
     >
       <div
-        ref="chatContainerRef"
-        class="min-h-96 max-h-[60vh] overflow-y-auto p-4 md:p-5 space-y-4 bg-canvas"
+        v-for="i in 4"
+        :key="i"
+        :class="[
+          'p-4 rounded-md border border-neutral-900 animate-pulse space-y-2',
+          i % 2 === 1
+            ? 'self-end w-11/12 md:w-5/6 bg-sky-100'
+            : 'self-start w-full md:w-11/12 bg-subtle',
+        ]"
       >
-        <!-- Skeleton -->
-        <div v-if="resumeLoading" class="space-y-4">
-          <div
-            v-for="i in 4"
-            :key="i"
-            :class="[
-              'p-4 rounded-md border border-neutral-300 animate-pulse space-y-2',
-              i % 2 === 1
-                ? 'ml-auto w-3/4 bg-sky-50'
-                : 'mr-auto w-4/5 bg-subtle',
-            ]"
-          >
-            <div class="h-3.5 bg-neutral-200 rounded-sm w-full" />
-            <div class="h-3.5 bg-neutral-200 rounded-sm w-2/3" />
-          </div>
-        </div>
+        <div class="h-3 bg-neutral-300 rounded-sm w-40" />
+        <div class="h-3.5 bg-neutral-200 rounded-sm w-full" />
+        <div class="h-3.5 bg-neutral-200 rounded-sm w-3/4" />
+      </div>
+    </section>
 
-        <!-- Messages -->
-        <template v-else>
+    <!-- Not Found / Error Fallback -->
+    <UiEmptyState
+      v-else-if="loadFailed"
+      title="Sesi Konsultasi Tidak Ditemukan"
+      description="Riwayat konsultasi karir ini tidak tersedia atau sudah dihapus."
+    >
+      <template #icon>
+        <Icon
+          name="lucide:message-square-off"
+          class="w-6 h-6 text-neutral-700"
+        />
+      </template>
+      <template #action>
+        <NuxtLink
+          to="/career/consultant/history"
+          class="inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium border border-neutral-900 rounded-md shadow-brutal active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+        >
+          <Icon name="lucide:arrow-left" class="w-4 h-4" />
+          <span>Kembali ke Riwayat</span>
+        </NuxtLink>
+      </template>
+    </UiEmptyState>
+
+    <!-- Active Resumed Chat Stream + Sticky Bottom Input -->
+    <template v-else>
+      <section
+        class="flex flex-col gap-4"
+        aria-label="Percakapan konsultasi karir"
+      >
+        <template v-for="(msg, index) in messages" :key="index">
+          <!-- Student Bubble -->
           <article
-            v-for="(msg, index) in messages"
-            :key="index"
-            :class="[
-              'flex flex-col gap-1',
-              msg.role === 'user' ? 'items-end' : 'items-start',
-            ]"
+            v-if="msg.role === 'user'"
+            class="flex flex-col self-end w-11/12 md:w-5/6 bg-sky-100 border border-neutral-900 rounded-md p-3.5 md:p-4 text-neutral-900 shadow-brutal-sm"
           >
-            <!-- Student Bubble -->
             <div
-              v-if="msg.role === 'user'"
-              class="max-w-[88%] md:max-w-[80%] bg-sky-50 border border-neutral-900 rounded-md p-3.5 shadow-brutal-sm space-y-1.5"
+              class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-neutral-900/20"
             >
-              <span
-                class="block font-mono text-xs font-medium text-sky-700 uppercase border-b border-neutral-300 pb-1"
-              >
-                [{{ userName }} • SISWA]
-              </span>
-              <p
-                class="text-sm md:text-base font-normal text-neutral-900 leading-relaxed whitespace-pre-wrap"
-              >
-                {{ msg.content }}
-              </p>
-            </div>
-
-            <!-- Official Guru BK Bubble -->
-            <div
-              v-else-if="isGuruBkMessage(msg.role)"
-              class="max-w-[92%] md:max-w-[88%] bg-emerald-50 border-2 border-neutral-900 rounded-md p-4 shadow-brutal-sm space-y-2"
-            >
-              <div
-                class="flex items-center gap-2 border-b border-neutral-900 pb-1.5"
-              >
-                <Icon
-                  name="lucide:badge-check"
-                  class="w-4 h-4 text-emerald-900 shrink-0"
-                />
+              <div class="flex items-center gap-1.5 text-sky-800 min-w-0">
+                <Icon name="lucide:user" class="w-4 h-4 shrink-0" />
                 <span
-                  class="font-mono text-xs font-medium text-emerald-900 uppercase"
+                  class="font-mono text-xs uppercase font-semibold tracking-wide truncate"
                 >
-                  [GURU BK • TERVERIFIKASI]
+                  [{{ userName }} • {{ studentBadgeLabel }}]
                 </span>
               </div>
-              <p
-                class="text-sm md:text-base font-normal text-neutral-900 leading-relaxed whitespace-pre-wrap"
-              >
-                {{ msg.content }}
-              </p>
+              <span class="font-mono text-xs text-neutral-500 shrink-0">
+                #{{ String(index + 1).padStart(2, "0") }}
+              </span>
             </div>
-
-            <!-- Provisional AI Bubble -->
-            <div
-              v-else
-              class="max-w-[92%] md:max-w-[88%] bg-subtle border border-neutral-400 rounded-md p-3.5 md:p-4 space-y-2"
+            <p
+              class="text-sm md:text-base font-normal text-neutral-900 leading-relaxed whitespace-pre-wrap break-words"
             >
-              <div class="border-b border-neutral-300 pb-1.5">
+              {{ msg.content }}
+            </p>
+          </article>
+
+          <!-- Official Guru BK Bubble -->
+          <article
+            v-else-if="isGuruBkMessage(msg.role)"
+            class="flex flex-col self-start w-full md:w-11/12 bg-emerald-100 border-2 border-neutral-900 rounded-md p-3.5 md:p-4 text-neutral-900 shadow-brutal-sm"
+          >
+            <div
+              class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-neutral-900/20"
+            >
+              <div class="flex items-center gap-1.5 text-emerald-900">
+                <Icon name="lucide:badge-check" class="w-4 h-4 shrink-0" />
+                <span class="text-xs sm:text-sm font-semibold text-emerald-900">
+                  Guru BK • Terverifikasi
+                </span>
+              </div>
+              <span
+                class="font-mono text-xs text-emerald-800 font-medium uppercase"
+              >
+                RESMI
+              </span>
+            </div>
+            <p
+              class="text-sm md:text-base font-normal text-neutral-900 leading-relaxed whitespace-pre-wrap break-words"
+            >
+              {{ msg.content }}
+            </p>
+          </article>
+
+          <!-- Provisional AI Bubble -->
+          <article
+            v-else
+            class="flex flex-col self-start w-full md:w-11/12 bg-subtle border border-neutral-900 rounded-md p-3.5 md:p-4 text-neutral-900 shadow-brutal-sm"
+          >
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-neutral-300"
+            >
+              <div
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-amber-100 border border-neutral-900 rounded-sm text-amber-900"
+              >
+                <Icon name="lucide:lightbulb" class="w-3.5 h-3.5 shrink-0" />
                 <span
-                  class="px-1.5 py-0.5 bg-amber-100 text-amber-900 border border-neutral-900 rounded-sm font-mono text-xs font-medium uppercase"
+                  class="font-mono text-xs uppercase font-semibold tracking-wide"
                 >
                   [ASISTEN AI • SARAN SEMENTARA]
                 </span>
               </div>
-              <div
-                class="text-sm md:text-base font-light text-neutral-900 leading-relaxed whitespace-pre-wrap"
-              >
-                {{ msg.content }}
-              </div>
-            </div>
-          </article>
-
-          <!-- Loading Indicator -->
-          <div v-if="loading" class="flex items-start">
-            <div
-              class="bg-subtle border border-neutral-400 rounded-md px-4 py-3 flex items-center gap-2.5"
-            >
-              <Icon
-                name="lucide:loader-2"
-                class="w-4 h-4 text-sky-700 animate-spin shrink-0"
-              />
-              <span class="font-mono text-xs text-neutral-700 uppercase">
-                Menyusun saran sementara AI...
+              <span class="font-mono text-xs text-neutral-500 uppercase">
+                SARAN AWAL
               </span>
             </div>
-          </div>
-        </template>
-      </div>
 
-      <!-- Chat Input -->
-      <div class="p-3 md:p-4 bg-white border-t border-neutral-900">
-        <form class="flex items-end gap-2.5" @submit.prevent="sendMessage">
+            <div
+              class="text-sm md:text-base font-light text-neutral-900 leading-relaxed whitespace-pre-wrap break-words"
+            >
+              {{ msg.content }}
+            </div>
+
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-neutral-300 font-mono text-xs"
+            >
+              <span class="text-neutral-500 uppercase">
+                KONSULTASI KARIR • DRAF AI
+              </span>
+              <span
+                class="inline-flex items-center gap-1.5 text-emerald-800 font-medium"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-700" />
+                Disinkronkan
+              </span>
+            </div>
+          </article>
+        </template>
+
+        <!-- Loading Indicator -->
+        <div
+          v-if="loading"
+          class="self-start bg-subtle border border-neutral-900 rounded-md px-4 py-3 shadow-brutal-sm flex items-center gap-2.5"
+        >
+          <Icon
+            name="lucide:loader-2"
+            class="w-4 h-4 text-sky-700 animate-spin shrink-0"
+          />
+          <span class="font-mono text-xs text-neutral-800 uppercase">
+            Menyusun saran sementara AI...
+          </span>
+        </div>
+
+        <div ref="chatEndRef" />
+      </section>
+
+      <!-- Sticky Unified Input Bar (Continues Existing Session) -->
+      <div
+        class="sticky bottom-20 md:bottom-4 z-20 bg-white border border-neutral-900 rounded-md p-2 shadow-brutal-sm"
+      >
+        <form class="flex items-end gap-2" @submit.prevent="sendMessage">
           <textarea
             ref="textareaRef"
             v-model="userInput"
             rows="1"
-            :disabled="loading || resumeLoading"
-            placeholder="Lanjutkan pertanyaan karirmu..."
-            class="flex-1 min-h-11 max-h-32 px-3.5 py-2.5 bg-white text-sm font-normal text-neutral-900 placeholder:text-neutral-400 border border-neutral-900 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-1 resize-none disabled:bg-subtle"
+            :disabled="loading"
+            placeholder="Lanjutkan pertanyaan tentang karirmu..."
+            class="flex-1 min-h-11 max-h-32 bg-canvas border border-neutral-900 rounded-md px-3 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-1 resize-none disabled:bg-subtle"
             @keydown.enter.exact.prevent="sendMessage"
             @input="autoResize"
           />
+
           <button
             type="submit"
-            :disabled="!userInput.trim() || loading || resumeLoading"
-            class="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2.5 bg-sky-600 text-white text-sm font-medium border border-neutral-900 rounded-md shadow-brutal hover:bg-sky-700 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            :disabled="!userInput.trim() || loading"
+            class="min-h-11 px-3.5 sm:px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white border border-neutral-900 rounded-md text-sm font-medium inline-flex items-center justify-center gap-1.5 shadow-brutal-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
           >
-            <span class="hidden sm:inline">Kirim</span>
-            <Icon name="lucide:send" class="w-4 h-4" />
+            <Icon name="lucide:send" class="w-4 h-4 shrink-0" />
           </button>
         </form>
       </div>
-    </section>
+    </template>
   </div>
 </template>

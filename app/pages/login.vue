@@ -8,7 +8,6 @@ interface LoginFeatureItem {
 
 definePageMeta({
   layout: false,
-  middleware: ["auth"],
 });
 
 useSeoMeta({
@@ -25,6 +24,7 @@ useSeoMeta({
 });
 
 const supabase = useSupabaseClient();
+const { resolveHomeRoute } = useUserRole();
 const loading = ref(false);
 const errorMsg = ref("");
 const forgotInfoVisible = ref(false);
@@ -95,7 +95,8 @@ async function handleLogin() {
       loading.value = false;
       loginType.value = "";
     } else {
-      await navigateTo("/dashboard");
+      const homeRoute = await resolveHomeRoute(true);
+      await navigateTo(homeRoute);
     }
   } catch {
     errorMsg.value = "Terjadi kesalahan. Silakan coba lagi.";

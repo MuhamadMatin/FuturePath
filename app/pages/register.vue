@@ -13,7 +13,6 @@ interface PasswordStrengthState {
 
 definePageMeta({
   layout: false,
-  middleware: ["auth"],
 });
 
 useSeoMeta({
@@ -30,6 +29,7 @@ useSeoMeta({
 });
 
 const supabase = useSupabaseClient();
+const { resolveHomeRoute } = useUserRole();
 const loading = ref(false);
 const registerType = ref<"email" | "google" | "">("");
 const errorMsg = ref("");
@@ -156,7 +156,8 @@ async function handleRegister() {
         errorMsg.value = error.message;
       }
     } else if (data?.session) {
-      await navigateTo("/dashboard");
+      const homeRoute = await resolveHomeRoute(true);
+      await navigateTo(homeRoute);
     } else {
       successMsg.value =
         "Registrasi berhasil! Cek inbox email-mu untuk memverifikasi akun. Jika tidak ditemukan, cek folder Spam.";

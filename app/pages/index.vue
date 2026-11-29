@@ -31,7 +31,6 @@ interface WorkflowStepItem {
 
 definePageMeta({
   layout: "default",
-  middleware: ["auth"],
 });
 
 useSeoMeta({
@@ -50,8 +49,10 @@ useSeoMeta({
 });
 
 const user = useSupabaseUser();
+const { resolveHomeRoute } = useUserRole();
 if (user.value) {
-  navigateTo("/dashboard");
+  const homeRoute = await resolveHomeRoute();
+  await navigateTo(homeRoute);
 }
 
 const metrics: LandingMetricItem[] = [
@@ -81,7 +82,7 @@ const metrics: LandingMetricItem[] = [
 
 const servicePillars: ServicePillarItem[] = [
   {
-    tag: "PILAR 01",
+    tag: "01",
     title: "Konsultasi Karir AI + Pendampingan BK",
     description:
       "Ruang aman mendiskusikan prospek kerja lulusan SMA/SMK, persiapan CV & portofolio, serta kebimbangan masa depan tanpa rasa dihakimi.",
@@ -94,7 +95,7 @@ const servicePillars: ServicePillarItem[] = [
     ],
   },
   {
-    tag: "PILAR 02",
+    tag: "02",
     title: "Konsultasi Pendidikan & Studi Lanjut",
     description:
       "Eksplorasi perbandingan jurusan vokasi D3/D4 & S1, kalibrasi jalur SNBP/SNBT, serta peluang pembiayaan KIP-Kuliah secara realistis.",
@@ -107,7 +108,7 @@ const servicePillars: ServicePillarItem[] = [
     ],
   },
   {
-    tag: "PILAR 03",
+    tag: "03",
     title: "Simulasi Wawancara Kerja & Beasiswa",
     description:
       "Latihan tanya jawab realistis berbasis metode STAR (Situation, Task, Action, Result) dengan evaluasi skor dan saran perbaikan instan.",
@@ -123,7 +124,7 @@ const servicePillars: ServicePillarItem[] = [
 
 const workflowSteps: WorkflowStepItem[] = [
   {
-    tag: "TAHAP 01",
+    tag: "01",
     title: "Isi Profil & Ceritakan Dilema",
     description:
       "Siswa melengkapi profil keahlian, jurusan sekolah, serta mencurahkan kebingungan karir atau studi lanjut tanpa tekanan format baku.",
@@ -135,7 +136,7 @@ const workflowSteps: WorkflowStepItem[] = [
     cellBgClass: "bg-white",
   },
   {
-    tag: "TAHAP 02",
+    tag: "02",
     title: "Sintesis Awal Berbasis AI",
     description:
       "Asisten AI menyusun pemetaan opsi karir, jurusan kuliah, atau evaluasi wawancara sebagai draf awal yang terstruktur dan transparan.",
@@ -147,7 +148,7 @@ const workflowSteps: WorkflowStepItem[] = [
     cellBgClass: "bg-canvas",
   },
   {
-    tag: "TAHAP 03",
+    tag: "03",
     title: "Validasi & Arahan Resmi BK",
     description:
       "Guru BK meninjau ringkasan sesi, memberi catatan koreksi, lalu menjadwalkan pendampingan tatap muka bersama siswa bila diperlukan.",
@@ -182,21 +183,20 @@ function getMetricCellBorderClass(index: number): string {
         <h1
           class="text-2xl sm:text-3xl lg:text-5xl font-medium tracking-tight text-neutral-900 leading-tight"
         >
-          Arahkan Masa Depanmu dengan AI.
+          Arahkan Masa Depanmu Dengan Bantuan AI.
           <span
             class="underline decoration-2 decoration-sky-600 underline-offset-4"
           >
-            Divalidasi Resmi oleh Guru BK.
+            Divalidasi Oleh Guru BK Kalian.
           </span>
         </h1>
 
         <p
           class="mt-4 md:mt-6 text-sm md:text-base font-light text-neutral-600 max-w-2xl leading-relaxed"
         >
-          Bimbingan karir vokasi, persiapan studi lanjut D4/S1, simulasi
-          wawancara kerja maupun beasiswa, dan ruang konsultasi
-          terenkripsi—menjembatani aspirasi siswa dengan otoritas konselor
-          sekolah tanpa cemas salah melangkah.
+          Bimbingan karir, persiapan studi lanjut D4/S1, simulasi wawancara
+          kerja maupun beasiswa, dan ruang konsultasi terenkripsi—menjembatani
+          siswa dengan BK sekolah tanpa cemas salah melangkah.
         </p>
 
         <!-- CTA Group -->

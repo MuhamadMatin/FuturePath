@@ -10,7 +10,7 @@ interface QuickActionItem {
   primary?: boolean;
 }
 
-definePageMeta({ layout: "dashboard", middleware: ["auth"] });
+definePageMeta({ layout: "dashboard", middleware: ["role"] });
 
 useSeoMeta({
   title: "Dashboard - Pantau Perkembangan Karirmu | FuturePath",

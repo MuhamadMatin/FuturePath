@@ -9,7 +9,7 @@ interface ConsultationSummary {
   message_count?: number;
 }
 
-definePageMeta({ layout: "dashboard", middleware: ["auth"] });
+definePageMeta({ layout: "dashboard", middleware: ["role"] });
 
 useSeoMeta({
   title:
