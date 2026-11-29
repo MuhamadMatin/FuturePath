@@ -1,45 +1,44 @@
-/** GET /api/history/consultations/resume?type=career|education */
+/** GET /api/history/consultations/resume?type=career|education|curhat */
 export default defineEventHandler(async (event) => {
   const userId = await getUserIdFromEvent(event)
   const client = await getSupabaseClient(event)
   const query = getQuery(event)
-  const type = (query.type as string) || 'career'
+  const type = String(query.type || 'career')
 
-  // Build title filter based on type
-  // Education consultations have titles prefixed with "[Pendidikan]"
-  let consultationQuery = client
+  const sessionTypeMap: Record<string, string> = {
+    career: 'karir',
+    karir: 'karir',
+    education: 'pendidikan',
+    pendidikan: 'pendidikan',
+    curhat: 'curhat',
+  }
+  const sessionType = sessionTypeMap[type] || 'karir'
+
+  const { data: consultations, error: consultError } = await client
     .from('career_consultations')
-    .select('id, title, status, created_at')
+    .select('id, title, status, session_type, urgency, is_ai_paused, escalated_at, created_at')
     .eq('user_id', userId)
-    .eq('status', 'active')
+    .eq('session_type', sessionType)
+    .neq('status', 'completed')
+    .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(1)
-
-  if (type === 'education') {
-    consultationQuery = consultationQuery.like('title', '[Pendidikan]%')
-  } else {
-    // Career consultations: titles that do NOT start with [Pendidikan]
-    consultationQuery = consultationQuery.not('title', 'like', '[Pendidikan]%')
-  }
-
-  const { data: consultations, error: consultError } = await consultationQuery
 
   if (consultError) {
     console.error('[Resume] Failed to query consultations:', consultError.message)
     return { consultationId: null, messages: [] }
   }
 
-  if (!consultations || consultations.length === 0) {
+  const consultation = consultations?.[0]
+  if (!consultation) {
     return { consultationId: null, messages: [] }
   }
 
-  const consultation = consultations[0]
-
-  // Fetch all messages for this consultation
   const { data: messages, error: msgError } = await client
     .from('consultation_messages')
-    .select('role, content, created_at')
+    .select('id, role, content, is_temporary_advice, verification_status, created_at')
     .eq('consultation_id', consultation.id)
+    .is('deleted_at', null)
     .order('created_at', { ascending: true })
 
   if (msgError) {
@@ -49,9 +48,16 @@ export default defineEventHandler(async (event) => {
 
   return {
     consultationId: consultation.id,
-    messages: (messages || []).map((m: any) => ({
+    status: consultation.status,
+    urgency: consultation.urgency,
+    is_ai_paused: consultation.is_ai_paused,
+    escalated_at: consultation.escalated_at,
+    messages: (messages || []).map((m) => ({
+      id: m.id,
       role: m.role,
       content: m.content,
+      isTemporaryAdvice: m.is_temporary_advice,
+      verificationStatus: m.verification_status,
     })),
   }
 })
