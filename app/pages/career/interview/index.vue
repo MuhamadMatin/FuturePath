@@ -5,7 +5,7 @@ interface DifficultyOption {
   hint: string;
 }
 
-definePageMeta({ layout: "dashboard", middleware: ["auth"] });
+definePageMeta({ layout: "dashboard", middleware: ["role"] });
 
 useSeoMeta({
   title: "Simulasi Wawancara Kerja - Latihan Biar Nggak Gugup | FuturePath",

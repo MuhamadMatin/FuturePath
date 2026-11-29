@@ -1,17 +1,24 @@
+const PUBLIC_ROUTES = new Set(['/', '/login', '/register', '/confirm'])
+
 export default defineNuxtRouteMiddleware(async (to) => {
   const user = useSupabaseUser()
+  const isPublicRoute = PUBLIC_ROUTES.has(to.path)
 
-  // Routes that don't require auth
-  const publicRoutes = ['/login', '/register', '/', '/confirm']
-  const isPublicRoute = publicRoutes.includes(to.path)
-
-  // Redirect logged-in users away from login and register pages
+  // Redirect logged-in users away from login and register pages based on their role
   if ((to.path === '/login' || to.path === '/register') && user.value) {
-    return navigateTo('/dashboard')
+    const { resolveHomeRoute } = useUserRole()
+    const homeRoute = await resolveHomeRoute()
+    if (to.path !== homeRoute) {
+      return navigateTo(homeRoute)
+    }
+    return
   }
 
   // For protected routes, verify session presence
   if (!isPublicRoute && !user.value) {
+    const { clearUserRole } = useUserRole()
+    clearUserRole()
+
     // Only trigger modal if user was previously logged in (not a fresh visit)
     if (import.meta.client) {
       const hasSessionHistory =

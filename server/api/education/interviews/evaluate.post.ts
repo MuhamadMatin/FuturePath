@@ -1,15 +1,25 @@
 import { requireUser } from '../../../utils/auth'
 import { getSupabaseClient } from '../../../utils/supabaseServer'
 import { GEMINI_PROMPT_SCHOLARSHIP_INTERVIEW_EVALUATE } from '../../../utils/prompts'
-import { fetchGemini, extractGeminiText, safeJsonParse, isRetryableError, geminiErrorMessage } from '../../../utils/geminiHelper'
+import {
+  fetchGemini,
+  extractGeminiText,
+  safeJsonParse,
+  isRetryableError,
+  geminiErrorMessage,
+} from '../../../utils/geminiHelper'
+import {
+  parseInterviewEvaluateBody,
+  parseGeminiInterviewEvaluation,
+  persistInterviewEvaluation,
+  getThrownStatusCode,
+  type InterviewEvaluationResult,
+} from '../../../utils/interviewPersistence'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
-  const { questions, answers, role, interviewId } = await readBody(event)
-
-  if (!questions?.length || !answers?.length || !role) {
-    throw createError({ statusCode: 400, message: 'Questions, answers, and role are required' })
-  }
+  const { questions, answers, role, interviewId } = parseInterviewEvaluateBody(await readBody(event))
+  const userId = await requireUser(event)
 
   const apiKey = config.geminiApiKey
   if (!apiKey) {
@@ -28,100 +38,84 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, message: 'Gemini URL/Model not configured' })
   }
 
-  const qaPairs = questions.map((q: string, i: number) => {
-    return `Pertanyaan ${i + 1}: ${q}\nJawaban kandidat: ${answers[i] || '(tidak dijawab)'}`
-  }).join('\n\n')
+  const qaPairs = questions
+    .map((q, i) => `Pertanyaan ${i + 1}: ${q}\nJawaban kandidat: ${answers[i] || '(tidak dijawab)'}`)
+    .join('\n\n')
 
   const prompt = `${basePrompt}\n\nBeasiswa yang dilamar: ${role}\n\nBerikut adalah pertanyaan dan jawaban kandidat:\n\n${qaPairs}\n\nKembalikan HANYA objek JSON dengan format yang diminta, tanpa teks lain.`
 
   const fullUrl = `${geminiUrl}/${geminiModel}:generateContent?key=${apiKey}`
 
-  function buildFallbackEvaluation() {
+  function buildFallbackEvaluation(): InterviewEvaluationResult {
     return {
       overallScore: 0,
-      feedback: questions.map((q: string, i: number) => ({
+      feedback: questions.map((q, i) => ({
         question: q,
         score: 0,
         comment: answers[i]?.trim()
           ? 'Evaluasi AI tidak tersedia saat ini. Jawaban Anda telah dicatat.'
           : 'Pertanyaan tidak dijawab.',
       })),
-      summary: 'Maaf, evaluasi AI sedang tidak tersedia saat ini. Silakan coba lagi nanti untuk mendapatkan evaluasi lengkap.',
+      summary:
+        'Maaf, evaluasi AI sedang tidak tersedia saat ini. Silakan coba lagi nanti untuk mendapatkan evaluasi lengkap.',
     }
   }
 
   try {
-    const response = await fetchGemini(fullUrl, {
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.6,
-        topP: 0.9,
-        maxOutputTokens: 2048,
-        response_mime_type: 'application/json',
+    const response = await fetchGemini(
+      fullUrl,
+      {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.6,
+          topP: 0.9,
+          maxOutputTokens: 2048,
+          response_mime_type: 'application/json',
+        },
       },
-    }, {
-      maxRetries: 1,
-      retryDelayMs: 2000,
-      logLabel: 'Education Interview Evaluate',
-    })
+      {
+        maxRetries: 1,
+        retryDelayMs: 2000,
+        logLabel: 'Education Interview Evaluate',
+      },
+    )
 
-    const text = extractGeminiText(response, 'Interview Evaluate')
+    const text = extractGeminiText(response, 'Education Interview Evaluate')
 
-    let result: any
+    let rawResult: unknown
     try {
-      result = safeJsonParse(text, 'Interview Evaluate')
-    } catch (parseErr) {
+      rawResult = safeJsonParse<unknown>(text, 'Education Interview Evaluate')
+    } catch {
       return buildFallbackEvaluation()
     }
 
-    const evaluation = {
-      overallScore: typeof result.overallScore === 'number' ? result.overallScore : 0,
-      feedback: Array.isArray(result.feedback) ? result.feedback : [],
-      summary: typeof result.summary === 'string' ? result.summary : 'Evaluasi tidak tersedia.',
+    const evaluation = parseGeminiInterviewEvaluation(rawResult, questions)
+    if (!evaluation) {
+      return buildFallbackEvaluation()
     }
 
-    let userId: string | null = null
-    try {
-      userId = await requireUser(event)
-    } catch {
-      // Ignored
-    }
-
-    if (userId && interviewId) {
+    if (interviewId) {
       try {
         const client = await getSupabaseClient(event)
-        
-        await client
-          .from('interview_simulations')
-          .update({
-            score: evaluation.overallScore,
-            completed_at: new Date().toISOString(),
-          })
-          .eq('id', interviewId)
-          .eq('user_id', userId)
-
-        const qaInserts = questions.map((q: string, i: number) => ({
-          interview_id: interviewId,
-          question: q,
-          answer: answers[i] || '',
-          score: evaluation.feedback[i]?.score || 0,
-          feedback: evaluation.feedback[i]?.comment || '',
-        }))
-
-        if (qaInserts.length > 0) {
-          await client.from('interview_qa').insert(qaInserts)
-        }
-      } catch (dbErr) {
-        console.error('[Interview Evaluate] DB update error:', dbErr)
+        await persistInterviewEvaluation(client, {
+          interviewId,
+          userId,
+          questions,
+          answers,
+          evaluation,
+        })
+      } catch (dbErr: unknown) {
+        console.error('[Education Interview Evaluate] DB persistence error:', dbErr)
       }
     }
 
     return evaluation
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (isRetryableError(error)) {
       return buildFallbackEvaluation()
     }
-    if (error?.statusCode && error.statusCode !== 502) {
+    const statusCode = getThrownStatusCode(error)
+    if (statusCode && statusCode !== 502) {
       throw error
     }
     throw createError({

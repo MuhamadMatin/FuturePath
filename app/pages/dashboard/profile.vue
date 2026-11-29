@@ -40,7 +40,7 @@ interface EducationEntry {
   end_year: number | null;
 }
 
-definePageMeta({ layout: "dashboard", middleware: ["auth"] });
+definePageMeta({ layout: "dashboard", middleware: ["role"] });
 
 useSeoMeta({
   title: "Profil Saya - Kelola Data Diri & Keahlian | FuturePath",

@@ -27,7 +27,7 @@ interface InterviewDetailRecord {
   messages: InterviewMessageRecord[];
 }
 
-definePageMeta({ layout: "dashboard", middleware: ["auth"] });
+definePageMeta({ layout: "dashboard", middleware: ["role"] });
 
 useSeoMeta({
   title: "Detail Hasil Wawancara Kerja - Evaluasi & Masukan AI | FuturePath",

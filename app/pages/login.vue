@@ -6,11 +6,8 @@ interface LoginFeatureItem {
   icon: string;
 }
 
-type LoginPortalRole = "student" | "teacher";
-
 definePageMeta({
   layout: false,
-  middleware: ["auth"],
 });
 
 useSeoMeta({
@@ -27,11 +24,11 @@ useSeoMeta({
 });
 
 const supabase = useSupabaseClient();
+const { resolveHomeRoute } = useUserRole();
 const loading = ref(false);
 const errorMsg = ref("");
 const forgotInfoVisible = ref(false);
 const loginType = ref<"email" | "google" | "">("");
-const selectedRole = ref<LoginPortalRole>("student");
 const rememberSession = ref(true);
 const showPassword = ref(false);
 
@@ -42,52 +39,27 @@ const form = reactive({
 
 const featureItems: LoginFeatureItem[] = [
   {
-    index: "01 /",
+    index: "01",
     title: "RUANG CURHAT AI AMAN",
     description:
       "Eksplorasi kegelisahan akademik dan karir dengan respons awal AI serta pendampingan Guru BK.",
     icon: "lucide:brain",
   },
   {
-    index: "02 /",
+    index: "02",
     title: "SIMULASI WAWANCARA TERSTRUKTUR",
     description:
       "Latihan tanya jawab kerja dan beasiswa dengan evaluasi skor metode STAR yang terukur.",
     icon: "lucide:mic",
   },
   {
-    index: "03 /",
+    index: "03",
     title: "DATA PRIBADI TERLINDUNGI",
     description:
       "Kerahasiaan konseling mematuhi standar etika layanan BK sekolah dan Permendikbudristek No. 111 Tahun 2014.",
     icon: "lucide:shield-check",
   },
 ];
-
-const isStudentRole = computed(() => selectedRole.value === "student");
-
-const roleMeta = computed(() => {
-  if (isStudentRole.value) {
-    return {
-      modeTag: "MODE: SISWA",
-      modeDesc:
-        "Akses modul rekomendasi karir, studi lanjut, dan latihan wawancara.",
-      emailLabel: "Email Siswa",
-      emailBadge: "[AKUN SISWA]",
-      emailPlaceholder: "contoh: rian.saputra@student.sch.id",
-      submitLabel: "Masuk ke Dashboard Siswa",
-    };
-  }
-  return {
-    modeTag: "MODE: GURU BK",
-    modeDesc:
-      "Akses panel peninjauan sesi siswa, validasi saran, dan bimbingan BK.",
-    emailLabel: "Email Resmi Guru BK",
-    emailBadge: "[PORTAL KONSELOR]",
-    emailPlaceholder: "contoh: guru.bk@sekolah.sch.id",
-    submitLabel: "Masuk ke Portal Guru BK",
-  };
-});
 
 const isFormValid = computed(() => {
   return form.email.trim().length > 0 && form.password.length >= 6;
@@ -123,7 +95,8 @@ async function handleLogin() {
       loading.value = false;
       loginType.value = "";
     } else {
-      await navigateTo("/dashboard");
+      const homeRoute = await resolveHomeRoute(true);
+      await navigateTo(homeRoute);
     }
   } catch {
     errorMsg.value = "Terjadi kesalahan. Silakan coba lagi.";
@@ -236,38 +209,6 @@ async function loginWithGoogle() {
             </p>
           </div>
 
-          <!-- Unified 2-Cell Status Strip -->
-          <div
-            class="bg-white border border-neutral-900 rounded-md grid grid-cols-2 divide-x divide-neutral-900 overflow-hidden shadow-brutal-sm"
-          >
-            <div class="p-4 flex flex-col justify-between gap-2">
-              <span
-                class="font-mono text-xs uppercase tracking-wider text-neutral-500"
-              >
-                VERIFIKASI BK
-              </span>
-              <span class="font-mono text-sm font-semibold text-neutral-900">
-                100% SEKOLAH MITRA
-              </span>
-            </div>
-
-            <div class="p-4 flex flex-col justify-between gap-2">
-              <span
-                class="font-mono text-xs uppercase tracking-wider text-neutral-500"
-              >
-                AKSES SISWA
-              </span>
-              <div class="flex items-baseline gap-1.5">
-                <span class="font-mono text-lg font-bold text-sky-700">
-                  100%
-                </span>
-                <span class="font-mono text-xs font-medium text-neutral-600">
-                  GRATIS
-                </span>
-              </div>
-            </div>
-          </div>
-
           <!-- Three Editorial Feature Cards -->
           <div class="grid grid-cols-1 gap-3 pt-1">
             <article
@@ -328,66 +269,6 @@ async function loginWithGoogle() {
               </p>
             </header>
 
-            <!-- Role Switcher Tabs (UI1-UI3) -->
-            <div class="space-y-2.5">
-              <span
-                class="hidden md:block lg:hidden font-mono text-xs uppercase tracking-wider text-neutral-500"
-              >
-                01.1 / TENTUKAN PERAN AKUN
-              </span>
-              <div
-                class="grid grid-cols-2 gap-1.5 p-1 bg-subtle border border-neutral-900 rounded-md"
-                role="tablist"
-                aria-label="Pilih peran portal masuk"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  :aria-selected="isStudentRole"
-                  :class="[
-                    'min-h-11 flex items-center justify-center gap-1.5 px-3 py-2 rounded text-xs sm:text-sm font-medium transition-colors',
-                    isStudentRole
-                      ? 'bg-neutral-900 text-white border border-neutral-900'
-                      : 'bg-white text-neutral-900 border border-neutral-900 hover:bg-subtle',
-                  ]"
-                  @click="selectedRole = 'student'"
-                >
-                  <Icon name="lucide:graduation-cap" class="w-4 h-4 shrink-0" />
-                  <span class="truncate">Siswa SMA/SMK</span>
-                </button>
-
-                <button
-                  type="button"
-                  role="tab"
-                  :aria-selected="!isStudentRole"
-                  :class="[
-                    'min-h-11 flex items-center justify-center gap-1.5 px-3 py-2 rounded text-xs sm:text-sm font-medium transition-colors',
-                    !isStudentRole
-                      ? 'bg-neutral-900 text-white border border-neutral-900'
-                      : 'bg-white text-neutral-900 border border-neutral-900 hover:bg-subtle',
-                  ]"
-                  @click="selectedRole = 'teacher'"
-                >
-                  <Icon name="lucide:shield-check" class="w-4 h-4 shrink-0" />
-                  <span class="truncate">Guru BK / Konselor</span>
-                </button>
-              </div>
-
-              <!-- Mobile Role Context Micro-Indicator (UI1) -->
-              <div
-                class="md:hidden flex items-center gap-2.5 px-3 py-2 bg-white border border-neutral-900 rounded-md shadow-brutal-sm"
-              >
-                <span
-                  class="font-mono text-xs font-medium px-2 py-0.5 rounded-sm bg-subtle text-neutral-700 border border-neutral-300 shrink-0"
-                >
-                  {{ roleMeta.modeTag }}
-                </span>
-                <span class="text-xs text-neutral-600 truncate">
-                  {{ roleMeta.modeDesc }}
-                </span>
-              </div>
-            </div>
-
             <!-- Login Form -->
             <form class="space-y-4" @submit.prevent="handleLogin">
               <!-- Email Field -->
@@ -397,12 +278,12 @@ async function loginWithGoogle() {
                     for="login-email"
                     class="font-mono text-xs font-medium uppercase tracking-wider text-neutral-900"
                   >
-                    {{ roleMeta.emailLabel }}
+                    Email Terdaftar
                   </label>
                   <span
                     class="font-mono text-xs px-1.5 py-0.5 bg-subtle border border-neutral-300 rounded-sm text-neutral-600 shrink-0"
                   >
-                    {{ roleMeta.emailBadge }}
+                    [AKUN TERDAFTAR]
                   </span>
                 </div>
 
@@ -412,7 +293,7 @@ async function loginWithGoogle() {
                     v-model="form.email"
                     type="email"
                     autocomplete="email"
-                    :placeholder="roleMeta.emailPlaceholder"
+                    placeholder="contoh: nama@email.com"
                     required
                     :disabled="loading"
                     class="w-full min-h-11 pl-3.5 pr-10 py-2.5 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 border border-neutral-900 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-1 transition-all disabled:bg-subtle disabled:opacity-60"
@@ -524,7 +405,7 @@ async function loginWithGoogle() {
                   {{
                     loading && loginType === "email"
                       ? "Memverifikasi..."
-                      : roleMeta.submitLabel
+                      : "Masuk"
                   }}
                 </span>
                 <Icon
@@ -585,7 +466,7 @@ async function loginWithGoogle() {
                 {{
                   loading && loginType === "google"
                     ? "Memproses..."
-                    : "Masuk Cepat via Akun Belajar.id / Google"
+                    : "Login via Akun Google"
                 }}
               </span>
             </button>

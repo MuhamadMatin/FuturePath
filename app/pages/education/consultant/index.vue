@@ -7,7 +7,7 @@ interface QuickPromptItem {
   prompt: string;
 }
 
-definePageMeta({ layout: "dashboard", middleware: ["auth"] });
+definePageMeta({ layout: "dashboard", middleware: ["role"] });
 
 useSeoMeta({
   title: "Konsultasi Pendidikan AI - Kuliah vs Kerja vs Kursus | FuturePath",
@@ -58,7 +58,8 @@ const quickPrompts: QuickPromptItem[] = [
     icon: "lucide:award",
     tagColorClass: "text-sky-700",
     label: "Peluang kuliah lewat KIP-Kuliah",
-    prompt: "Saya dari keluarga sederhana, apakah bisa kuliah lewat KIP-Kuliah?",
+    prompt:
+      "Saya dari keluarga sederhana, apakah bisa kuliah lewat KIP-Kuliah?",
   },
   {
     tag: "[JURUSAN]",
@@ -72,7 +73,8 @@ const quickPrompts: QuickPromptItem[] = [
     icon: "lucide:compass",
     tagColorClass: "text-emerald-800",
     label: "TKJ/RPL: lanjut kuliah atau kerja?",
-    prompt: "Kalau jurusan TKJ atau RPL mending lanjut kuliah atau langsung kerja?",
+    prompt:
+      "Kalau jurusan TKJ atau RPL mending lanjut kuliah atau langsung kerja?",
   },
   {
     tag: "[SNBP]",
@@ -237,8 +239,7 @@ onBeforeUnmount(() => {
         <p
           class="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-neutral-500"
         >
-          <Icon name="lucide:sparkles" class="w-3.5 h-3.5 text-sky-700" />
-          <span>Halo {{ userName }} • Konsultasi Pendidikan AI</span>
+          Halo {{ userName }} • Konsultasi Karir AI
         </p>
         <h2
           class="text-2xl sm:text-3xl md:text-4xl font-light tracking-tight text-neutral-900 leading-snug"
@@ -252,12 +253,6 @@ onBeforeUnmount(() => {
         class="w-full bg-white border border-neutral-900 rounded-md p-2.5 sm:p-3 shadow-brutal-sm"
       >
         <form class="flex items-end gap-2" @submit.prevent="sendMessage">
-          <div
-            class="hidden sm:flex items-center justify-center w-10 h-11 text-sky-700 shrink-0"
-          >
-            <Icon name="lucide:sparkles" class="w-4 h-4" />
-          </div>
-
           <textarea
             ref="textareaRef"
             v-model="userInput"
@@ -274,7 +269,6 @@ onBeforeUnmount(() => {
             :disabled="!userInput.trim() || loading"
             class="min-h-11 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white border border-neutral-900 rounded-md text-sm font-medium inline-flex items-center justify-center gap-1.5 shadow-brutal active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
           >
-            <span>Kirim</span>
             <Icon name="lucide:send" class="w-4 h-4 shrink-0" />
           </button>
         </form>
@@ -303,10 +297,7 @@ onBeforeUnmount(() => {
             class="shrink-0 min-h-11 px-3 py-2 bg-white hover:bg-subtle border border-neutral-900 rounded-md text-left inline-flex items-center gap-1.5 shadow-brutal-sm whitespace-nowrap active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-50 disabled:cursor-not-allowed"
             @click="handleDraftPrompt(item.prompt)"
           >
-            <Icon
-              :name="item.icon"
-              class="w-4 h-4 text-neutral-600 shrink-0"
-            />
+            <Icon :name="item.icon" class="w-4 h-4 text-neutral-600 shrink-0" />
             <span
               :class="[
                 'font-mono text-xs font-semibold uppercase',
@@ -367,9 +358,7 @@ onBeforeUnmount(() => {
             >
               <div class="flex items-center gap-1.5 text-emerald-900">
                 <Icon name="lucide:badge-check" class="w-4 h-4 shrink-0" />
-                <span
-                  class="text-xs sm:text-sm font-semibold text-emerald-900"
-                >
+                <span class="text-xs sm:text-sm font-semibold text-emerald-900">
                   Guru BK • Terverifikasi
                 </span>
               </div>
@@ -469,7 +458,6 @@ onBeforeUnmount(() => {
             :disabled="!userInput.trim() || loading"
             class="min-h-11 px-3.5 sm:px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white border border-neutral-900 rounded-md text-sm font-medium inline-flex items-center justify-center gap-1.5 shadow-brutal-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all duration-100 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
           >
-            <span>Kirim</span>
             <Icon name="lucide:send" class="w-4 h-4 shrink-0" />
           </button>
         </form>
