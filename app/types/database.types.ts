@@ -6,9 +6,76 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+export type UserRoleCode =
+  | 'student'
+  | 'teacher'
+  | 'head_teacher'
+  | 'admin'
+  | 'super_admin'
+export type ConsultationSessionType = 'karir' | 'pendidikan' | 'curhat'
+export type ConsultationStatus =
+  | 'active'
+  | 'ai_draft'
+  | 'pending_bk'
+  | 'verified_bk'
+  | 'bk_takeover'
+  | 'completed'
+export type ConsultationUrgency = 'low' | 'medium' | 'high'
+export type ConsultationTopicCategory =
+  | 'karir'
+  | 'pendidikan'
+  | 'emosional'
+  | 'akademik'
+export type ConsultationMessageRole = 'user' | 'assistant' | 'guru_bk'
+export type MessageVerificationStatus = 'unverified' | 'verified' | 'corrected'
+export type BkDecisionType =
+  | 'verify_ai'
+  | 'correct_advice'
+  | 'takeover'
+  | 'close'
+
 export interface Database {
   public: {
     Tables: {
+      roles: {
+        Row: {
+          id: string
+          code: string
+          name: string
+          description: string | null
+          created_by: string | null
+          created_at: string
+          updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
+          deleted_at: string | null
+        }
+        Insert: {
+          id?: string
+          code: string
+          name: string
+          description?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
+        }
+        Update: {
+          id?: string
+          code?: string
+          name?: string
+          description?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
+        }
+        Relationships: []
+      }
       users: {
         Row: {
           id: string
@@ -16,10 +83,12 @@ export interface Database {
           username: string | null
           birth_date: string | null
           auth_provider: string | null
-          created_at: string
-          updated_at: string | null
+          role_id: string
           created_by: string | null
+          created_at: string
           updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
           deleted_at: string | null
         }
         Insert: {
@@ -28,10 +97,12 @@ export interface Database {
           username?: string | null
           birth_date?: string | null
           auth_provider?: string | null
-          created_at?: string
-          updated_at?: string | null
+          role_id?: string
           created_by?: string | null
+          created_at?: string
           updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Update: {
@@ -40,31 +111,52 @@ export interface Database {
           username?: string | null
           birth_date?: string | null
           auth_provider?: string | null
-          created_at?: string
-          updated_at?: string | null
+          role_id?: string
           created_by?: string | null
+          created_at?: string
           updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'users_role_id_fkey'
+            columns: ['role_id']
+            referencedRelation: 'roles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       skill_categories: {
         Row: {
           id: string
           name: string
+          created_by: string | null
           created_at: string
+          updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
           deleted_at: string | null
         }
         Insert: {
           id?: string
           name: string
+          created_by?: string | null
           created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Update: {
           id?: string
           name?: string
+          created_by?: string | null
           created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Relationships: []
@@ -74,21 +166,33 @@ export interface Database {
           id: string
           name: string
           category_id: string
+          created_by: string | null
           created_at: string
+          updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
           deleted_at: string | null
         }
         Insert: {
           id?: string
           name: string
           category_id: string
+          created_by?: string | null
           created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Update: {
           id?: string
           name?: string
           category_id?: string
+          created_by?: string | null
           created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Relationships: [
@@ -106,8 +210,11 @@ export interface Database {
           user_id: string
           skill_id: string
           proficiency_level: string | null
-          created_at: string
           created_by: string | null
+          created_at: string
+          updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
           deleted_at: string | null
         }
         Insert: {
@@ -115,8 +222,11 @@ export interface Database {
           user_id: string
           skill_id: string
           proficiency_level?: string | null
-          created_at?: string
           created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Update: {
@@ -124,8 +234,11 @@ export interface Database {
           user_id?: string
           skill_id?: string
           proficiency_level?: string | null
-          created_at?: string
           created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Relationships: [
@@ -148,21 +261,33 @@ export interface Database {
           id: string
           name: string
           type: string
+          created_by: string | null
           created_at: string
+          updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
           deleted_at: string | null
         }
         Insert: {
           id?: string
           name: string
           type: string
+          created_by?: string | null
           created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Update: {
           id?: string
           name?: string
           type?: string
+          created_by?: string | null
           created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Relationships: []
@@ -175,8 +300,11 @@ export interface Database {
           major: string
           start_year: number
           end_year: number | null
-          created_at: string
           created_by: string | null
+          created_at: string
+          updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
           deleted_at: string | null
         }
         Insert: {
@@ -186,8 +314,11 @@ export interface Database {
           major: string
           start_year: number
           end_year?: number | null
-          created_at?: string
           created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Update: {
@@ -197,8 +328,11 @@ export interface Database {
           major?: string
           start_year?: number
           end_year?: number | null
-          created_at?: string
           created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Relationships: [
@@ -222,21 +356,39 @@ export interface Database {
           user_id: string
           title: string
           status: string
-          created_at: string
-          updated_at: string | null
+          session_type: string
+          assigned_bk_id: string | null
+          urgency: string
+          topic_category: string | null
+          ai_summary: Json | null
+          ai_suggested_action: string | null
+          is_ai_paused: boolean
+          escalated_at: string | null
           created_by: string | null
+          created_at: string
           updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
           deleted_at: string | null
         }
         Insert: {
           id?: string
           user_id: string
-          title: string
+          title?: string
           status?: string
-          created_at?: string
-          updated_at?: string | null
+          session_type?: string
+          assigned_bk_id?: string | null
+          urgency?: string
+          topic_category?: string | null
+          ai_summary?: Json | null
+          ai_suggested_action?: string | null
+          is_ai_paused?: boolean
+          escalated_at?: string | null
           created_by?: string | null
+          created_at?: string
           updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Update: {
@@ -244,16 +396,31 @@ export interface Database {
           user_id?: string
           title?: string
           status?: string
-          created_at?: string
-          updated_at?: string | null
+          session_type?: string
+          assigned_bk_id?: string | null
+          urgency?: string
+          topic_category?: string | null
+          ai_summary?: Json | null
+          ai_suggested_action?: string | null
+          is_ai_paused?: boolean
+          escalated_at?: string | null
           created_by?: string | null
+          created_at?: string
           updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Relationships: [
           {
             foreignKeyName: 'career_consultations_user_id_fkey'
             columns: ['user_id']
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'career_consultations_assigned_bk_id_fkey'
+            columns: ['assigned_bk_id']
             referencedRelation: 'users'
             referencedColumns: ['id']
           },
@@ -265,30 +432,118 @@ export interface Database {
           consultation_id: string
           role: string
           content: string
-          created_at: string
+          sender_id: string | null
+          is_temporary_advice: boolean
+          verification_status: string
           created_by: string | null
+          created_at: string
+          updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
+          deleted_at: string | null
         }
         Insert: {
           id?: string
           consultation_id: string
           role: string
           content: string
-          created_at?: string
+          sender_id?: string | null
+          is_temporary_advice?: boolean
+          verification_status?: string
           created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
         }
         Update: {
           id?: string
           consultation_id?: string
           role?: string
           content?: string
-          created_at?: string
+          sender_id?: string | null
+          is_temporary_advice?: boolean
+          verification_status?: string
           created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
         }
         Relationships: [
           {
             foreignKeyName: 'consultation_messages_consultation_id_fkey'
             columns: ['consultation_id']
             referencedRelation: 'career_consultations'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'consultation_messages_sender_id_fkey'
+            columns: ['sender_id']
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      bk_decisions: {
+        Row: {
+          id: string
+          consultation_id: string
+          bk_user_id: string
+          decision_type: string
+          priority_override: string | null
+          category_tag: string | null
+          official_note: string | null
+          created_by: string | null
+          created_at: string
+          updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
+          deleted_at: string | null
+        }
+        Insert: {
+          id?: string
+          consultation_id: string
+          bk_user_id: string
+          decision_type: string
+          priority_override?: string | null
+          category_tag?: string | null
+          official_note?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
+        }
+        Update: {
+          id?: string
+          consultation_id?: string
+          bk_user_id?: string
+          decision_type?: string
+          priority_override?: string | null
+          category_tag?: string | null
+          official_note?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'bk_decisions_consultation_id_fkey'
+            columns: ['consultation_id']
+            referencedRelation: 'career_consultations'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'bk_decisions_bk_user_id_fkey'
+            columns: ['bk_user_id']
+            referencedRelation: 'users'
             referencedColumns: ['id']
           },
         ]
@@ -301,23 +556,25 @@ export interface Database {
           difficulty: string
           final_score: number | null
           ai_feedback: Json | null
-          created_at: string
-          updated_at: string | null
           created_by: string | null
+          created_at: string
           updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
           deleted_at: string | null
         }
         Insert: {
           id?: string
           user_id: string
           target_role: string
-          difficulty: string
+          difficulty?: string
           final_score?: number | null
           ai_feedback?: Json | null
-          created_at?: string
-          updated_at?: string | null
           created_by?: string | null
+          created_at?: string
           updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Update: {
@@ -327,10 +584,11 @@ export interface Database {
           difficulty?: string
           final_score?: number | null
           ai_feedback?: Json | null
-          created_at?: string
-          updated_at?: string | null
           created_by?: string | null
+          created_at?: string
           updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
           deleted_at?: string | null
         }
         Relationships: [
@@ -348,24 +606,36 @@ export interface Database {
           interview_id: string
           role: string
           content: string
-          created_at: string
           created_by: string | null
+          created_at: string
+          updated_by: string | null
+          updated_at: string | null
+          deleted_by: string | null
+          deleted_at: string | null
         }
         Insert: {
           id?: string
           interview_id: string
           role: string
           content: string
-          created_at?: string
           created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
         }
         Update: {
           id?: string
           interview_id?: string
           role?: string
           content?: string
-          created_at?: string
           created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string | null
+          deleted_by?: string | null
+          deleted_at?: string | null
         }
         Relationships: [
           {
@@ -488,9 +758,15 @@ export interface Database {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_my_role_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string | null
+      }
     }
     Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
       [_ in never]: never
     }
   }

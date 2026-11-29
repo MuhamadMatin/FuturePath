@@ -10,6 +10,7 @@ let authListenerInitialized = false
 export function useSessionGuard() {
   const supabase = useSupabaseClient<Database>()
   const user = useSupabaseUser()
+  const { clearUserRole } = useUserRole()
   const isSessionExpired = useState<boolean>('session-expired', () => false)
   const lastVerifiedAt = useState<number>('session-last-verified-at', () => 0)
   const sessionExpiresAtMs = useState<number>('session-expires-at-ms', () => 0)
@@ -118,6 +119,7 @@ export function useSessionGuard() {
     }
 
     resetVerificationCache()
+    clearUserRole()
     isSessionExpired.value = false
     await navigateTo('/login', { replace: true })
   }
@@ -130,6 +132,7 @@ export function useSessionGuard() {
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         resetVerificationCache()
+        clearUserRole()
         isSessionExpired.value = true
         return
       }

@@ -37,6 +37,7 @@ export function useStats() {
         .from('career_consultations')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', userId)
+        .is('deleted_at', null)
 
       totalConsultations.value = consultCount ?? 0
 
@@ -45,6 +46,7 @@ export function useStats() {
         .from('interview_simulations')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', userId)
+        .is('deleted_at', null)
         .not('final_score', 'is', null)
 
       totalInterviews.value = interviewCount ?? 0
@@ -54,10 +56,11 @@ export function useStats() {
         .from('interview_simulations')
         .select('final_score, target_role, created_at')
         .eq('user_id', userId)
+        .is('deleted_at', null)
         .not('final_score', 'is', null)
         .order('created_at', { ascending: false })
         .limit(1)
-        .single()
+        .maybeSingle()
 
       latestScore.value = latestInterview?.final_score ?? null
 
@@ -66,6 +69,7 @@ export function useStats() {
         .from('interview_simulations')
         .select('target_role')
         .eq('user_id', userId)
+        .is('deleted_at', null)
         .not('final_score', 'is', null)
 
       if (allInterviews) {
@@ -85,6 +89,7 @@ export function useStats() {
         .from('career_consultations')
         .select('title, created_at')
         .eq('user_id', userId)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(3)
 
@@ -103,6 +108,7 @@ export function useStats() {
         .from('interview_simulations')
         .select('target_role, final_score, created_at')
         .eq('user_id', userId)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(3)
 
