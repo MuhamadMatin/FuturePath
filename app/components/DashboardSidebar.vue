@@ -25,7 +25,7 @@ const supabase = useSupabaseClient();
 const user = useSupabaseUser();
 const { userName } = useGetUsername();
 const { educations, fetchProfile } = useProfile();
-const { clearUserRole } = useUserRole();
+const { clearUserRole, isSuperAdmin, role, fetchUserRole } = useUserRole();
 
 const userInitial = computed(() =>
   (userName.value || "S").charAt(0).toUpperCase(),
@@ -191,6 +191,9 @@ onMounted(() => {
   if (educations.value.length === 0) {
     fetchProfile();
   }
+  if (!role.value) {
+    void fetchUserRole();
+  }
 });
 </script>
 
@@ -336,6 +339,29 @@ onMounted(() => {
     <div
       class="p-2.5 lg:p-3 border-t border-neutral-900 bg-white shrink-0 space-y-2"
     >
+      <NuxtLink
+        v-if="isSuperAdmin"
+        to="/bk/dashboard"
+        title="Buka Portal Guru BK"
+        :class="[
+          'flex items-center gap-2 min-h-11 px-3 rounded-md bg-sky-600 hover:bg-sky-700 text-white font-mono text-xs font-semibold uppercase border border-neutral-900 shadow-brutal-sm transition-all',
+          !props.isOpen
+            ? 'md:justify-center md:px-0 lg:justify-start lg:px-3'
+            : '',
+        ]"
+        @click="emit('close')"
+      >
+        <Icon name="lucide:shield-check" class="w-4 h-4 shrink-0" />
+        <span
+          :class="[
+            'truncate',
+            props.isOpen ? 'inline' : 'inline md:hidden lg:inline',
+          ]"
+        >
+          Portal Guru BK
+        </span>
+      </NuxtLink>
+
       <NuxtLink
         to="/dashboard/profile"
         title="Profil Saya"
