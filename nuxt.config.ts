@@ -18,6 +18,9 @@ export default defineNuxtConfig({
     geminiApiKey: process.env.GEMINI_API_KEY,
     geminiUrl: process.env.GEMINI_URL,
     geminiModel: process.env.GEMINI_MODEL,
+    // Supabase Service Role Key (server-only, used exclusively for verified head_teacher/admin/super_admin actions)
+    supabaseServiceRoleKey:
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY,
     // Supabase config
     public: {
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL,

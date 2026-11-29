@@ -36,6 +36,36 @@ export function useSupabaseAdmin() {
   })
 }
 
+/**
+ * Create a privileged Supabase client using SUPABASE_SERVICE_ROLE_KEY (server-only).
+ * ONLY call after strictly verifying caller role (e.g. `requireRole(event, TEACHER_MANAGER_ROLES)`).
+ */
+export function useSupabaseServiceRoleClient() {
+  const config = useRuntimeConfig()
+  const supabaseUrl =
+    config.public?.supabaseUrl || process.env.NUXT_PUBLIC_SUPABASE_URL || ''
+  const serviceRoleKey =
+    config.supabaseServiceRoleKey ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    ''
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw createError({
+      statusCode: 500,
+      message:
+        'SUPABASE_SERVICE_ROLE_KEY belum dikonfigurasi di environment server (.env). Tambahkan key tersebut agar akun Guru BK dapat dibuat secara manual.',
+    })
+  }
+
+  return createClient<Database>(supabaseUrl, serviceRoleKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  })
+}
+
 /** Extract Bearer token from the Authorization header. */
 function getBearerToken(event: H3Event): string | null {
   const authHeader = getHeader(event, 'authorization')
